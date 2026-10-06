@@ -1,0 +1,265 @@
+// This is your Prisma schema file
+// Tham chiếu: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── BẢNG 1: Người dùng ────────────────────────────────────
+model User {
+  id           Int            @id @default(autoincrement())
+  name         String
+  email        String         @unique
+  passwordHash String         @map("password_hash")
+  role         Role           @default(CUSTOMER)
+  phone        String?
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  refreshTokens RefreshToken[]
+  addresses     Address[]
+  cart          Cart?
+  orders        Order[]
+  reviews       Review[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+// ── BẢNG 2: Refresh Token ──────────────────────────────────
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ── BẢNG 3: Địa chỉ giao hàng ────────────────────────────
+model Address {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  fullName  String   @map("full_name")
+  phone     String
+  street    String
+  district  String
+  city      String
+  isDefault Boolean  @default(false) @map("is_default")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@map("addresses")
+}
+
+// ── BẢNG 4: Hãng điện thoại ──────────────────────────────
+model Brand {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  logoUrl  String?   @map("logo_url")
+  slug     String    @unique
+
+  products Product[]
+
+  @@map("brands")
+}
+
+// ── BẢNG 5: Danh mục sản phẩm ────────────────────────────
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+
+  products Product[]
+
+  @@map("categories")
+}
+
+// ── BẢNG 6: Sản phẩm ─────────────────────────────────────
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  description String?
+  brandId     Int      @map("brand_id")
+  categoryId  Int      @map("category_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  brand    Brand    @relation(fields: [brandId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  images   ProductImage[]
+  variants ProductVariant[]
+  reviews  Review[]
+
+  @@map("products")
+}
+
+// ── BẢNG 7: Ảnh sản phẩm ─────────────────────────────────
+model ProductImage {
+  id           Int     @id @default(autoincrement())
+  productId    Int     @map("product_id")
+  url          String
+  displayOrder Int     @default(0) @map("display_order")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_images")
+}
+
+// ── BẢNG 8: Biến thể sản phẩm (màu, RAM, ROM) ────────────
+model ProductVariant {
+  id        Int     @id @default(autoincrement())
+  productId Int     @map("product_id")
+  color     String
+  ram       String
+  rom       String
+  price     Decimal @db.Decimal(12, 0)
+  stock     Int     @default(0)
+  sku       String  @unique
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@map("product_variants")
+}
+
+// ── BẢNG 9: Giỏ hàng ─────────────────────────────────────
+model Cart {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@map("carts")
+}
+
+// ── BẢNG 10: Sản phẩm trong giỏ hàng ─────────────────────
+model CartItem {
+  id        Int @id @default(autoincrement())
+  cartId    Int @map("cart_id")
+  variantId Int @map("variant_id")
+  quantity  Int @default(1)
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@unique([cartId, variantId])
+  @@map("cart_items")
+}
+
+// ── BẢNG 11: Đơn hàng ────────────────────────────────────
+model Order {
+  id            Int         @id @default(autoincrement())
+  userId        Int         @map("user_id")
+  addressId     Int         @map("address_id")
+  status        OrderStatus @default(PENDING)
+  totalAmount   Decimal     @map("total_amount") @db.Decimal(12, 0)
+  paymentMethod String      @map("payment_method")
+  note          String?
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  user    User      @relation(fields: [userId], references: [id])
+  address Address   @relation(fields: [addressId], references: [id])
+  items   OrderItem[]
+  payment Payment?
+
+  @@map("orders")
+}
+
+enum OrderStatus {
+  PENDING       // Chờ thanh toán
+  PAID          // Đã thanh toán
+  PROCESSING    // Đang xử lý
+  SHIPPING      // Đang giao hàng
+  DELIVERED     // Đã giao thành công
+  CANCELLED     // Đã hủy
+  REFUNDED      // Đã hoàn tiền
+}
+
+// ── BẢNG 12: Chi tiết đơn hàng ────────────────────────────
+model OrderItem {
+  id            Int     @id @default(autoincrement())
+  orderId       Int     @map("order_id")
+  variantId     Int     @map("variant_id")
+  quantity      Int
+  priceSnapshot Decimal @map("price_snapshot") @db.Decimal(12, 0)
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@map("order_items")
+}
+
+// ── BẢNG 13: Thanh toán ──────────────────────────────────
+model Payment {
+  id            Int           @id @default(autoincrement())
+  orderId       Int           @unique @map("order_id")
+  gateway       String        // "vnpay" | "momo" | "sepay"
+  transactionId String?       @map("transaction_id")
+  amount        Decimal       @db.Decimal(12, 0)
+  status        PaymentStatus @default(PENDING)
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+// ── BẢNG 14: Đánh giá sản phẩm ───────────────────────────
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  productId Int      @map("product_id")
+  rating    Int      // 1–5 sao
+  comment   String?
+  isVisible Boolean  @default(true) @map("is_visible")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
+  @@map("reviews")
+}
+
+// ── BẢNG 15: Thông báo ───────────────────────────────────
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  message   String
+  type      String   // "order_new" | "order_shipped" | "order_delivered"
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
