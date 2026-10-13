@@ -5,10 +5,13 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import 'dotenv/config';
 
-import authRoutes from './routes/auth.routes.js';
+import authRoutes    from './routes/auth.routes.js';
 import productRoutes from './routes/product.routes.js';
 import catalogRoutes from './routes/catalog.routes.js';
-import cartRoutes from './routes/cart.routes.js';
+import cartRoutes    from './routes/cart.routes.js';
+import orderRoutes   from './routes/order.routes.js';
+import reviewRoutes  from './routes/review.routes.js';
+import adminRoutes   from './routes/admin.routes.js';
 
 const app = express();
 
@@ -42,19 +45,29 @@ app.get('/', (req, res) => {
       brands:     '/api/catalog/brands',
       categories: '/api/catalog/categories',
       cart:       '/api/cart',
+      orders:     '/api/orders',
+      reviews:    '/api/products/:id/reviews',
+      admin:      '/api/admin',
     },
   });
 });
 
 // ── API Routes ─────────────────────────────────────────────
-app.use('/api/auth',     authRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/catalog',  catalogRoutes);
-app.use('/api/cart',     cartRoutes);
+app.use('/api/auth',                        authRoutes);
+app.use('/api/products',                    productRoutes);
+app.use('/api/catalog',                     catalogRoutes);
+app.use('/api/cart',                        cartRoutes);
+app.use('/api/orders',                      orderRoutes);
+app.use('/api/products/:productId/reviews', reviewRoutes);   // nested route
+app.use('/api/reviews',                     reviewRoutes);   // cho PATCH visibility
+app.use('/api/admin',                       adminRoutes);
 
 // ── 404 Handler ───────────────────────────────────────────
 app.use((req, res) => {
-  res.status(404).json({ success: false, message: `Route ${req.method} ${req.path} không tồn tại.` });
+  res.status(404).json({
+    success: false,
+    message: `Route ${req.method} ${req.path} không tồn tại.`,
+  });
 });
 
 // ── Centralized Error Handler ──────────────────────────────
