@@ -1,25 +1,153 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
-import HomePage from './pages/HomePage';
 import CartDrawer from './components/cart/CartDrawer';
+import { useAuthStore } from './store/useAuthStore';
+
+// Lazy-load pages for code splitting
+const HomePage = lazy(() => import('./pages/HomePage'));
+const ProductListPage = lazy(() => import('./pages/ProductListPage'));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
+const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+
+// Admin pages
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/admin/DashboardPage'));
+const AdminProducts = lazy(() => import('./pages/admin/ProductsAdminPage'));
+const AdminOrders = lazy(() => import('./pages/admin/OrdersAdminPage'));
+
+// Protected route wrapper
+function ProtectedRoute({ children }) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  return isAuthenticated ? children : <Navigate to="/login" replace />;
+}
+
+// Admin route wrapper
+function AdminRoute({ children }) {
+  const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (user && user.role !== 'ADMIN') return <Navigate to="/" replace />;
+  return children;
+}
+
+// Loading fallback
+function PageLoader() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#0b0f19]">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
+        <p className="text-cyan-400 text-sm font-medium">Đang tải...</p>
+      </div>
+    </div>
+  );
+}
+
+// Layout wrapper (with Header + Footer + CartDrawer)
+function MainLayout({ children }) {
+  return (
+    <div className="min-h-screen flex flex-col bg-[#0b0f19] text-slate-100 antialiased selection:bg-cyan-500 selection:text-white">
+      <Header />
+      <main className="flex-1 w-full">{children}</main>
+      <CartDrawer />
+      <Footer />
+    </div>
+  );
+}
 
 export default function App() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-cyan-500 selection:text-white">
-      {/* Main Header & Navigation */}
-      <Header />
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        {/* ============ MAIN STOREFRONT ============ */}
+        <Route
+          path="/"
+          element={
+            <MainLayout>
+              <HomePage />
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/products"
+          element={
+            <MainLayout>
+              <ProductListPage />
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/products/:slug"
+          element={
+            <MainLayout>
+              <ProductDetailPage />
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/checkout"
+          element={
+            <MainLayout>
+              <ProtectedRoute>
+                <CheckoutPage />
+              </ProtectedRoute>
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/payment-result"
+          element={
+            <MainLayout>
+              <PaymentResultPage />
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/my-orders"
+          element={
+            <MainLayout>
+              <ProtectedRoute>
+                <MyOrdersPage />
+              </ProtectedRoute>
+            </MainLayout>
+          }
+        />
 
-      {/* Main Content View */}
-      <main className="flex-1 w-full">
-        <HomePage />
-      </main>
+        {/* ============ AUTH ============ */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
 
-      {/* Slide-over Cart Drawer */}
-      <CartDrawer />
+        {/* ============ ADMIN DASHBOARD ============ */}
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminLayout />
+            </AdminRoute>
+          }
+        >
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="products" element={<AdminProducts />} />
+          <Route path="orders" element={<AdminOrders />} />
+        </Route>
 
-      {/* Footer */}
-      <Footer />
-    </div>
+        {/* ============ 404 ============ */}
+        <Route
+          path="*"
+          element={
+            <MainLayout>
+              <NotFoundPage />
+            </MainLayout>
+          }
+        />
+      </Routes>
+    </Suspense>
   );
 }

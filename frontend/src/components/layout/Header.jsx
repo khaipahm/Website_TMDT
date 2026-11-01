@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   Search, 
   ShoppingCart, 
@@ -14,7 +15,8 @@ import {
   MapPin, 
   Menu, 
   X,
-  ShieldCheck
+  ShieldCheck,
+  LogOut
 } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -24,20 +26,38 @@ export default function Header() {
   const [searchCategory, setSearchCategory] = useState('Tất cả danh mục');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
   const cartItemsCount = useCartStore((state) => state.getTotalCount());
   const cartTotalPrice = useCartStore((state) => state.getTotalPrice());
   const openCart = useCartStore((state) => state.openCart);
   const user = useAuthStore((state) => state.user);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const logout = useAuthStore((state) => state.logout);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchKeyword.trim()) {
+      navigate(`/products?search=${encodeURIComponent(searchKeyword.trim())}`);
+      setMobileMenuOpen(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    setUserMenuOpen(false);
+    navigate('/');
+  };
 
   const navItems = [
-    { label: 'ĐIỆN THOẠI', icon: Smartphone, href: '#featured', hot: false },
-    { label: 'SMARTWATCH', icon: Watch, href: '#featured', hot: false },
-    { label: 'TAI NGHE & ÂM THANH', icon: Headphones, href: '#featured', hot: false },
-    { label: 'PHỤ KIỆN', icon: Cable, href: '#featured', hot: false },
-    { label: 'KHUYẾN MÃI HOT', icon: Flame, href: '#hot-deal', hot: true },
-    { label: 'BLOG CÔNG NGHỆ', icon: Newspaper, href: '#blog', hot: false },
-    { label: 'HỆ THỐNG CỬA HÀNG', icon: MapPin, href: '#footer', hot: false },
+    { label: 'ĐIỆN THOẠI', icon: Smartphone, to: '/products?category=dien-thoai', hot: false },
+    { label: 'SMARTWATCH', icon: Watch, to: '/products?category=smartwatch', hot: false },
+    { label: 'TAI NGHE & ÂM THANH', icon: Headphones, to: '/products?category=tai-nghe', hot: false },
+    { label: 'PHỤ KIỆN', icon: Cable, to: '/products?category=phu-kien', hot: false },
+    { label: 'KHUYẾN MÃI HOT', icon: Flame, to: '/products?sale=true', hot: true },
+    { label: 'BLOG CÔNG NGHỆ', icon: Newspaper, to: '/products', hot: false },
+    { label: 'HỆ THỐNG CỬA HÀNG', icon: MapPin, to: '/', hot: false },
   ];
 
   return (
@@ -86,7 +106,7 @@ export default function Header() {
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
 
-            <a href="#" className="flex items-center gap-2.5 group">
+            <Link to="/" className="flex items-center gap-2.5 group">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 via-cyan-500 to-blue-500 p-0.5 shadow-md cyan-glow-sm">
                 <div className="w-full h-full bg-[#111827] rounded-[10px] flex items-center justify-center">
                   <Smartphone className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
@@ -100,12 +120,12 @@ export default function Header() {
                   Công Nghệ Đỉnh Cao
                 </span>
               </div>
-            </a>
+            </Link>
           </div>
 
           {/* SEARCH BAR */}
           <div className="flex-1 max-w-2xl hidden md:block">
-            <div className="flex items-center bg-[#1e293b] rounded-lg border border-gray-700/80 focus-within:border-cyan-500 focus-within:ring-1 focus-within:ring-cyan-500 overflow-hidden shadow-inner transition-all">
+            <form onSubmit={handleSearch} className="flex items-center bg-[#1e293b] rounded-lg border border-gray-700/80 focus-within:border-cyan-500 focus-within:ring-1 focus-within:ring-cyan-500 overflow-hidden shadow-inner transition-all">
               
               {/* Category Selector */}
               <div className="relative border-r border-gray-700/80">
@@ -134,12 +154,12 @@ export default function Header() {
 
               {/* Search Button */}
               <button 
-                type="button" 
+                type="submit" 
                 className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white px-5 py-2.5 flex items-center justify-center transition-all cursor-pointer"
               >
                 <Search className="w-4 h-4" />
               </button>
-            </div>
+            </form>
           </div>
 
           {/* ACTION BUTTONS (HOTLINE, USER, CART) */}
@@ -157,16 +177,68 @@ export default function Header() {
             </div>
 
             {/* User Account */}
-            <div className="flex items-center gap-2 text-left cursor-pointer group hover:text-cyan-400 transition-colors">
-              <div className="w-9 h-9 rounded-full bg-gray-800 border border-gray-700 flex items-center justify-center text-gray-300 group-hover:border-cyan-400 group-hover:text-cyan-400 transition-all">
-                <User className="w-4 h-4" />
-              </div>
-              <div className="hidden sm:block text-xs leading-tight">
-                <div className="text-gray-400 text-[11px]">Xin chào,</div>
-                <div className="font-semibold text-gray-200 group-hover:text-cyan-300 max-w-[100px] truncate">
-                  {user?.name || 'Khách hàng'}
+            <div className="relative">
+              {isAuthenticated ? (
+                <button
+                  onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  className="flex items-center gap-2 text-left cursor-pointer group hover:text-cyan-400 transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-full bg-cyan-500/20 border border-cyan-500/50 flex items-center justify-center text-cyan-400 font-bold text-sm">
+                    {user?.name?.[0]?.toUpperCase() || 'U'}
+                  </div>
+                  <div className="hidden sm:block text-xs leading-tight">
+                    <div className="text-gray-400 text-[11px]">Xin chào,</div>
+                    <div className="font-semibold text-gray-200 group-hover:text-cyan-300 max-w-[100px] truncate">
+                      {user?.name || 'Tài khoản'}
+                    </div>
+                  </div>
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  className="flex items-center gap-2 text-left cursor-pointer group hover:text-cyan-400 transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-full bg-gray-800 border border-gray-700 flex items-center justify-center text-gray-300 group-hover:border-cyan-400 group-hover:text-cyan-400 transition-all">
+                    <User className="w-4 h-4" />
+                  </div>
+                  <div className="hidden sm:block text-xs leading-tight">
+                    <div className="text-gray-400 text-[11px]">Xin chào,</div>
+                    <div className="font-semibold text-gray-200 group-hover:text-cyan-300">Đăng nhập</div>
+                  </div>
+                </Link>
+              )}
+
+              {/* Dropdown user menu */}
+              {userMenuOpen && isAuthenticated && (
+                <div className="absolute right-0 top-full mt-2 w-48 bg-[#111827] border border-gray-700 rounded-xl shadow-xl z-50 overflow-hidden">
+                  <Link
+                    to="/my-orders"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-gray-800 hover:text-cyan-400 transition-colors"
+                  >
+                    <ShoppingCart className="w-4 h-4" />
+                    Đơn hàng của tôi
+                  </Link>
+                  {user?.role === 'ADMIN' && (
+                    <Link
+                      to="/admin/dashboard"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-gray-800 hover:text-cyan-400 transition-colors"
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      Quản trị Admin
+                    </Link>
+                  )}
+                  <hr className="border-gray-700" />
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 px-4 py-3 text-sm text-rose-400 hover:bg-gray-800 w-full text-left transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Đăng xuất
+                  </button>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Shopping Cart Button */}
@@ -215,8 +287,8 @@ export default function Header() {
               const Icon = item.icon;
               return (
                 <li key={idx}>
-                  <a 
-                    href={item.href}
+                  <Link 
+                    to={item.to}
                     className={`flex items-center gap-2 py-3 px-3 hover:text-cyan-400 hover:bg-white/5 transition-all rounded-md relative ${
                       item.hot ? 'text-rose-400' : ''
                     }`}
@@ -228,7 +300,7 @@ export default function Header() {
                         HOT
                       </span>
                     )}
-                  </a>
+                  </Link>
                 </li>
               );
             })}
@@ -243,9 +315,9 @@ export default function Header() {
             {navItems.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <a 
+                <Link 
                   key={idx}
-                  href={item.href}
+                  to={item.to}
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800 hover:text-cyan-400"
                 >
@@ -256,9 +328,27 @@ export default function Header() {
                       HOT
                     </span>
                   )}
-                </a>
+                </Link>
               );
             })}
+            <hr className="border-gray-700 my-1" />
+            {isAuthenticated ? (
+              <>
+                <Link to="/my-orders" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800 hover:text-cyan-400">
+                  <ShoppingCart className="w-4 h-4 text-cyan-400" />
+                  <span>Đơn hàng của tôi</span>
+                </Link>
+                <button onClick={handleLogout} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800 text-rose-400 w-full">
+                  <LogOut className="w-4 h-4" />
+                  <span>Đăng xuất</span>
+                </button>
+              </>
+            ) : (
+              <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800 hover:text-cyan-400">
+                <User className="w-4 h-4 text-cyan-400" />
+                <span>Đăng nhập / Đăng ký</span>
+              </Link>
+            )}
           </div>
         </div>
       )}
