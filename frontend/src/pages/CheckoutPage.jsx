@@ -11,28 +11,28 @@ import { createOrderApi } from '../api/order.api';
 
 const PAYMENT_METHODS = [
   {
-    id: 'COD',
+    id: 'cod',
     label: 'Thanh toán khi nhận hàng',
     sub: 'Trả tiền mặt khi nhận hàng',
     icon: <Truck size={22} />,
     color: 'text-gray-300',
   },
   {
-    id: 'VNPAY',
+    id: 'vnpay',
     label: 'Thanh toán qua VNPay',
     sub: 'ATM/Visa/QR',
     icon: <CreditCard size={22} />,
     color: 'text-green-400',
   },
   {
-    id: 'MOMO',
+    id: 'momo',
     label: 'Thanh toán qua MoMo',
     sub: 'Ví MoMo',
     icon: <Phone size={22} />,
     color: 'text-pink-400',
   },
   {
-    id: 'SEPAY',
+    id: 'sepay',
     label: 'Chuyển khoản VietQR',
     sub: 'Quét QR ngân hàng',
     icon: <QrCode size={22} />,
@@ -52,14 +52,25 @@ export default function CheckoutPage() {
     district: '',
     city: '',
   });
-  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [paymentMethod, setPaymentMethod] = useState('cod');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Prefill user name/phone if user hydrates after mount
+  useEffect(() => {
+    if (user) {
+      setForm((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.name || '',
+        phone: prev.phone || user.phone || '',
+      }));
+    }
+  }, [user]);
 
   // Redirect if cart is empty
   useEffect(() => {
     if (!items || items.length === 0) {
-      navigate('/');
+      navigate('/products', { replace: true });
     }
   }, [items, navigate]);
 
@@ -78,14 +89,30 @@ export default function CheckoutPage() {
     setError('');
     setLoading(true);
     try {
-      // TODO: replace with real API when backend is running
-      // const res = await createOrderApi({ shippingAddress: form, paymentMethod, items });
-      // Mock success:
-      await new Promise((r) => setTimeout(r, 1500));
-      clearCart();
-      navigate('/payment-result?status=success&orderId=MOCK-001');
+      const { data } = await createOrderApi({
+        shippingAddress: form,
+        paymentMethod,
+        items: items.map(({ variantId, quantity }) => ({ variantId, quantity })),
+      });
+      const { order, payment } = data.data;
+      await clearCart(true);
+      if (payment?.type === 'redirect' && payment.paymentUrl) {
+        window.location.assign(payment.paymentUrl);
+        return;
+      }
+      if (payment?.type === 'qr') {
+        navigate(`/payment-result?status=pending&orderId=${order.id}`, {
+          state: { payment },
+        });
+        return;
+      }
+      if (payment?.type === 'cod') {
+        navigate(`/payment-result?status=success&orderId=${order.id}`);
+        return;
+      }
+      throw new Error('Phản hồi thanh toán không hợp lệ.');
     } catch (err) {
-      setError('Đặt hàng thất bại, vui lòng thử lại');
+      setError(err.response?.data?.message || err.message || 'Đặt hàng thất bại, vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
@@ -102,7 +129,9 @@ export default function CheckoutPage() {
           <ShoppingBag size={22} className="text-cyan-400" />
           <span className="font-bold text-lg">Thanh toán</span>
           <ChevronRight size={16} className="text-gray-500" />
-          <span className="text-gray-400 text-sm">MobileStore</span>
+          <Link to="/cart" className="text-gray-400 text-sm hover:text-cyan-400 transition-colors">
+            Quay lại giỏ hàng
+          </Link>
         </div>
       </div>
 
@@ -119,17 +148,19 @@ export default function CheckoutPage() {
                 </h2>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm text-gray-400 mb-1">
+                    <label htmlFor="fullName" className="block text-sm text-gray-400 mb-1">
                       Họ và tên <span className="text-red-400">*</span>
                     </label>
                     <div className="relative">
                       <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                       <input
                         type="text"
+                        id="fullName"
                         name="fullName"
                         value={form.fullName}
                         onChange={handleChange}
                         required
+                        autoComplete="name"
                         placeholder="Nguyễn Văn A"
                         className={`${inputClass} pl-9`}
                       />
@@ -137,17 +168,19 @@ export default function CheckoutPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm text-gray-400 mb-1">
+                    <label htmlFor="phone" className="block text-sm text-gray-400 mb-1">
                       Số điện thoại <span className="text-red-400">*</span>
                     </label>
                     <div className="relative">
                       <Phone size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                       <input
                         type="tel"
+                        id="phone"
                         name="phone"
                         value={form.phone}
                         onChange={handleChange}
                         required
+                        autoComplete="tel"
                         placeholder="0901234567"
                         className={`${inputClass} pl-9`}
                       />
@@ -155,17 +188,19 @@ export default function CheckoutPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm text-gray-400 mb-1">
+                    <label htmlFor="street" className="block text-sm text-gray-400 mb-1">
                       Địa chỉ (số nhà, tên đường) <span className="text-red-400">*</span>
                     </label>
                     <div className="relative">
                       <Home size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                       <input
                         type="text"
+                        id="street"
                         name="street"
                         value={form.street}
                         onChange={handleChange}
                         required
+                        autoComplete="street-address"
                         placeholder="123 Nguyễn Văn Linh"
                         className={`${inputClass} pl-9`}
                       />
@@ -174,11 +209,12 @@ export default function CheckoutPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm text-gray-400 mb-1">
+                      <label htmlFor="district" className="block text-sm text-gray-400 mb-1">
                         Quận/Phường <span className="text-red-400">*</span>
                       </label>
                       <input
                         type="text"
+                        id="district"
                         name="district"
                         value={form.district}
                         onChange={handleChange}
@@ -188,11 +224,12 @@ export default function CheckoutPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm text-gray-400 mb-1">
+                      <label htmlFor="city" className="block text-sm text-gray-400 mb-1">
                         Thành phố <span className="text-red-400">*</span>
                       </label>
                       <input
                         type="text"
+                        id="city"
                         name="city"
                         value={form.city}
                         onChange={handleChange}
@@ -217,6 +254,7 @@ export default function CheckoutPage() {
                     <button
                       key={method.id}
                       type="button"
+                      aria-pressed={paymentMethod === method.id}
                       onClick={() => setPaymentMethod(method.id)}
                       className={`flex items-center gap-3 p-4 rounded-xl border text-left transition-all ${
                         paymentMethod === method.id
@@ -237,30 +275,13 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* SEPAY QR Block */}
-                {paymentMethod === 'SEPAY' && (
+                {paymentMethod === 'sepay' && (
                   <div className="mt-4 p-4 bg-[#0d1117] rounded-xl border border-cyan-500/30">
-                    <p className="text-cyan-400 font-semibold mb-2 flex items-center gap-2">
-                      <QrCode size={16} /> Thông tin chuyển khoản
+                    <p className="text-cyan-400 font-semibold flex items-center gap-2">
+                      <QrCode size={16} /> Mã QR sẽ được tạo sau khi xác nhận đơn hàng
                     </p>
-                    <div className="bg-white p-3 rounded-lg w-32 h-32 mx-auto mb-3 flex items-center justify-center">
-                      <img
-                        src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=MOBILESTORE-QR-DEMO"
-                        alt="QR"
-                        className="w-full"
-                      />
-                    </div>
-                    <p className="text-sm text-gray-300 text-center">
-                      Ngân hàng: <span className="text-white font-medium">MB Bank</span>
-                    </p>
-                    <p className="text-sm text-gray-300 text-center">
-                      STK: <span className="text-white font-medium">0123456789</span>
-                    </p>
-                    <p className="text-sm text-gray-300 text-center">
-                      Nội dung:{' '}
-                      <span className="text-cyan-400 font-medium">MOBILESTORE-PENDING</span>
-                    </p>
-                    <p className="text-xs text-orange-400 text-center mt-2">
-                      ⚠️ Vui lòng chuyển đúng nội dung để hệ thống tự xác nhận
+                    <p className="text-sm text-gray-400 mt-2">
+                      Thông tin tài khoản và nội dung chuyển khoản sẽ hiển thị ở bước tiếp theo.
                     </p>
                   </div>
                 )}
@@ -282,7 +303,7 @@ export default function CheckoutPage() {
                     Đơn hàng của bạn
                   </span>
                   <span className="text-sm font-normal text-gray-400">
-                    {items.length} sản phẩm
+                    {items.reduce((count, item) => count + item.quantity, 0)} sản phẩm
                   </span>
                 </h2>
 

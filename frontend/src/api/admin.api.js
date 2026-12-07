@@ -1,0 +1,16 @@
+import api from './axios.js';
+
+export const getDashboardSummaryApi = () => api.get('/admin/dashboard');
+export const getRevenueStatsApi = (year) =>
+  api.get('/admin/revenue', { params: year ? { year } : undefined });
+export const getTopProductsApi = (limit = 5) =>
+  api.get('/admin/top-products', { params: { limit } });
+export const getOrderStatusStatsApi = () => api.get('/admin/order-stats');
+
+export const getAllOrdersApi = (params) => api.get('/orders', { params });
+export const updateOrderStatusApi = (id, status) =>
+  api.patch(`/orders/${id}/status`, { status });
+
+export const createProductApi = (data) => api.post('/products', data);
+export const updateProductApi = (id, data) => api.put(`/products/${id}`, data);
+export const deleteProductApi = (id) => api.delete(`/products/${id}`);

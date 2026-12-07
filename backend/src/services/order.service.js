@@ -2,12 +2,38 @@ import prisma from '../config/db.js';
 import AppError from '../utils/AppError.js';
 
 // ── Tạo đơn hàng mới (trừ kho ngay khi đặt) ──────────────
-export const createOrderService = async (userId, { addressId, items, paymentMethod, note }) => {
-  // 1. Kiểm tra địa chỉ thuộc về user
-  const address = await prisma.address.findFirst({
-    where: { id: Number(addressId), userId },
-  });
-  if (!address) throw new AppError('Địa chỉ giao hàng không hợp lệ', 400);
+export const createOrderService = async (userId, { addressId, shippingAddress, items, paymentMethod, note }) => {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new AppError('Giỏ hàng không có sản phẩm', 400);
+  }
+  if (items.some((item) =>
+    !item ||
+    !Number.isInteger(Number(item.variantId)) ||
+    !Number.isInteger(Number(item.quantity)) ||
+    Number(item.quantity) < 1
+  )) {
+    throw new AppError('Sản phẩm hoặc số lượng không hợp lệ', 400);
+  }
+  items = items.map((item) => ({
+    variantId: Number(item.variantId),
+    quantity: Number(item.quantity),
+  }));
+
+  // 1. Tìm địa chỉ đã lưu hoặc xác thực địa chỉ mới gửi kèm đơn hàng
+  let address = null;
+  if (addressId) {
+    address = await prisma.address.findFirst({
+      where: { id: Number(addressId), userId },
+    });
+    if (!address) throw new AppError('Địa chỉ giao hàng không hợp lệ', 400);
+  } else {
+    const requiredFields = ['fullName', 'phone', 'street', 'district', 'city'];
+    if (!shippingAddress || requiredFields.some((field) =>
+      typeof shippingAddress[field] !== 'string' || !shippingAddress[field].trim()
+    )) {
+      throw new AppError('Vui lòng nhập đầy đủ thông tin giao hàng', 400);
+    }
+  }
 
   // 2. Kiểm tra tồn kho và tính tổng tiền
   const variantIds = items.map((i) => Number(i.variantId));
@@ -34,9 +60,22 @@ export const createOrderService = async (userId, { addressId, items, paymentMeth
       priceSnapshot: variant.price,
     });
   }
+  const shippingFee = totalAmount >= 500000 ? 0 : 30000;
+  totalAmount += shippingFee;
 
   // 3. Dùng Transaction: tạo đơn + trừ kho + tạo payment — atomic
   const order = await prisma.$transaction(async (tx) => {
+    const orderAddress = address || await tx.address.create({
+      data: {
+        userId,
+        fullName: shippingAddress.fullName.trim(),
+        phone: shippingAddress.phone.trim(),
+        street: shippingAddress.street.trim(),
+        district: shippingAddress.district.trim(),
+        city: shippingAddress.city.trim(),
+      },
+    });
+
     // Trừ kho
     for (const item of items) {
       await tx.productVariant.update({
@@ -49,7 +88,7 @@ export const createOrderService = async (userId, { addressId, items, paymentMeth
     const newOrder = await tx.order.create({
       data: {
         userId,
-        addressId: Number(addressId),
+        addressId: orderAddress.id,
         totalAmount,
         paymentMethod,
         note,
@@ -96,7 +135,7 @@ export const getUserOrdersService = async (userId, query = {}) => {
   const { page = 1, limit = 10, status } = query;
   const skip = (Number(page) - 1) * Number(limit);
 
-  const where = { userId, ...(status && { status }) };
+  const where = { userId, ...(status && status !== 'ALL' && { status }) };
 
   const [orders, total] = await Promise.all([
     prisma.order.findMany({
@@ -105,6 +144,7 @@ export const getUserOrdersService = async (userId, query = {}) => {
       take: Number(limit),
       orderBy: { createdAt: 'desc' },
       include: {
+        address: true,
         items: {
           include: {
             variant: {
@@ -128,7 +168,7 @@ export const getUserOrdersService = async (userId, query = {}) => {
       total,
       page: Number(page),
       limit: Number(limit),
-      totalPages: Math.ceil(total / Number(limit)),
+      totalPages: Math.max(1, Math.ceil(total / Number(limit))),
     },
   };
 };
@@ -163,9 +203,22 @@ export const getOrderDetailService = async (orderId, userId, isAdmin = false) =>
 
 // ── [Admin] Lấy tất cả đơn hàng ───────────────────────────
 export const getAllOrdersService = async (query = {}) => {
-  const { page = 1, limit = 15, status } = query;
+  const { page = 1, limit = 15, status, search } = query;
   const skip = (Number(page) - 1) * Number(limit);
-  const where = status ? { status } : {};
+  const numericSearch = search && !isNaN(Number(search.replace(/^ORD-0*/i, '')))
+    ? Number(search.replace(/^ORD-0*/i, ''))
+    : null;
+
+  const where = {
+    ...(status && status !== 'ALL' && { status }),
+    ...(search && {
+      OR: [
+        ...(numericSearch ? [{ id: numericSearch }] : []),
+        { user: { name: { contains: search, mode: 'insensitive' } } },
+        { user: { phone: { contains: search, mode: 'insensitive' } } },
+      ],
+    }),
+  };
 
   const [orders, total] = await Promise.all([
     prisma.order.findMany({
@@ -174,8 +227,18 @@ export const getAllOrdersService = async (query = {}) => {
       take: Number(limit),
       orderBy: { createdAt: 'desc' },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, name: true, email: true, phone: true } },
+        address: true,
         payment: { select: { status: true, gateway: true } },
+        items: {
+          include: {
+            variant: {
+              include: {
+                product: { select: { id: true, name: true, slug: true } },
+              },
+            },
+          },
+        },
         _count: { select: { items: true } },
       },
     }),
@@ -184,7 +247,7 @@ export const getAllOrdersService = async (query = {}) => {
 
   return {
     orders,
-    pagination: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
+    pagination: { total, page: Number(page), limit: Number(limit), totalPages: Math.max(1, Math.ceil(total / Number(limit))) },
   };
 };
 

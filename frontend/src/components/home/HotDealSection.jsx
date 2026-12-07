@@ -1,73 +1,22 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Flame, Clock, ArrowRight, ShoppingCart, Star } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { formatCurrency } from '../../utils/formatCurrency';
-
-const bestSellers = [
-  {
-    id: 101,
-    name: 'Samsung Galaxy Z Flip5 5G',
-    category: 'Điện thoại gập',
-    price: 19990000,
-    oldPrice: 25990000,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=300',
-  },
-  {
-    id: 102,
-    name: 'Samsung Galaxy Watch6 Classic',
-    category: 'Đồng hồ thông minh',
-    price: 5490000,
-    oldPrice: 6990000,
-    rating: 4.8,
-    image: 'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=300',
-  },
-  {
-    id: 103,
-    name: 'Apple AirPods Pro 2 Type-C',
-    category: 'Tai nghe Bluetooth',
-    price: 5190000,
-    oldPrice: 6190000,
-    rating: 5.0,
-    image: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=300',
-  },
-  {
-    id: 104,
-    name: 'Samsung Galaxy S24 Ultra 5G',
-    category: 'Smartphone Flagship',
-    price: 27990000,
-    oldPrice: 33990000,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=300',
-  },
-  {
-    id: 105,
-    name: 'Xiaomi Watch 2 Pro',
-    category: 'Đồng hồ thông minh',
-    price: 4490000,
-    oldPrice: 5490000,
-    rating: 4.7,
-    image: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?w=300',
-  },
-  {
-    id: 106,
-    name: 'Sony WH-1000XM5 Chống Ồn',
-    category: 'Tai nghe chụp tai',
-    price: 6990000,
-    oldPrice: 8490000,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=300',
-  },
-];
+import { getProductsApi } from '../../api/product.api';
+import { mapProductToCard } from '../../utils/productMapper';
 
 export default function HotDealSection() {
   const addToCart = useCartStore((state) => state.addToCart);
 
-  // Live countdown timer state
+  const [hotDealProduct, setHotDealProduct] = useState(null);
+  const [bestSellers, setBestSellers] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const [timeLeft, setTimeLeft] = useState({
-    hours: 9,
-    minutes: 24,
-    seconds: 48,
+    hours: 2,
+    minutes: 45,
+    seconds: 30,
   });
 
   useEffect(() => {
@@ -75,83 +24,122 @@ export default function HotDealSection() {
       setTimeLeft((prev) => {
         if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
         if (prev.minutes > 0) return { ...prev, minutes: prev.minutes - 1, seconds: 59 };
-        if (prev.hours > 0) return { ...prev, hours: prev.hours - 1, minutes: 59, seconds: 59 };
+        if (prev.hours > 0) return { hours: prev.hours - 1, minutes: 59, seconds: 59 };
         return { hours: 12, minutes: 0, seconds: 0 };
       });
     }, 1000);
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    let mounted = true;
+    const fetchDeals = async () => {
+      try {
+        const res = await getProductsApi({ isHotDeal: 'true', limit: 8 });
+        if (!mounted) return;
+        const mapped = (res.data?.data?.products || []).map(mapProductToCard);
+        if (mapped.length > 0) {
+          setHotDealProduct(mapped[0]);
+          setBestSellers(mapped.slice(1, 7));
+        } else {
+          const fallback = await getProductsApi({ limit: 7 });
+          if (!mounted) return;
+          const fbMapped = (fallback.data?.data?.products || []).map(mapProductToCard);
+          setHotDealProduct(fbMapped[0] || null);
+          setBestSellers(fbMapped.slice(1, 7));
+        }
+      } catch (err) {
+        console.error('Lỗi tải Hot Deal:', err);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    fetchDeals();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const formatNumber = (num) => String(num).padStart(2, '0');
 
-  const hotDealProduct = {
-    id: 999,
-    name: 'iPhone 15 Pro Max 256GB VN/A',
-    color: 'Titan Tự Nhiên',
-    price: 29490000,
-    oldPrice: 34990000,
-    image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=500',
-  };
+  if (loading) {
+    return (
+      <section id="hot-deal" className="max-w-7xl mx-auto px-4 mt-12">
+        <div className="h-96 bg-white rounded-2xl border border-gray-100 animate-pulse" />
+      </section>
+    );
+  }
+
+  if (!hotDealProduct) return null;
+
+  const dealDiscount =
+    hotDealProduct.oldPrice > hotDealProduct.price
+      ? Math.round((1 - hotDealProduct.price / hotDealProduct.oldPrice) * 100)
+      : 0;
 
   return (
     <section id="hot-deal" className="max-w-7xl mx-auto px-4 mt-12">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        {/* ── LEFT: BIG HOT DEAL CARD ── */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border-2 border-cyan-400 p-6 shadow-xl relative overflow-hidden flex flex-col justify-between cyan-glow-sm">
-          
-          {/* Top Badge & Header */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* ── LEFT: DEAL HOT TRONG NGÀY (COUNTDOWN CARD) ── */}
+        <div className="lg:col-span-4 bg-white rounded-2xl border-2 border-cyan-400 p-6 flex flex-col justify-between shadow-lg relative overflow-hidden">
           <div className="flex items-center justify-between">
-            <span className="bg-cyan-500 text-white text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5 fill-white text-white" />
-              HOT DEAL
-            </span>
-            <span className="text-xs font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-              GIẢM 15%
-            </span>
+            <div className="flex items-center gap-2 text-rose-600 font-black text-base uppercase tracking-tight">
+              <Flame className="w-5 h-5 fill-rose-600 animate-bounce" />
+              <span>HOT DEAL HÔM NAY</span>
+            </div>
+            {dealDiscount > 0 && (
+              <span className="bg-rose-500 text-white text-xs font-extrabold px-2.5 py-1 rounded-full">
+                -{dealDiscount}%
+              </span>
+            )}
           </div>
 
-          {/* Product Image */}
-          <div className="my-6 flex justify-center group cursor-pointer">
-            <img 
-              src={hotDealProduct.image} 
+          <Link
+            to={`/products/${hotDealProduct.slug}`}
+            className="w-full h-56 flex items-center justify-center p-4 my-2 group"
+          >
+            <img
+              src={hotDealProduct.image}
               alt={hotDealProduct.name}
-              className="w-56 h-56 object-contain group-hover:scale-105 transition-transform duration-500 drop-shadow-md"
+              className="max-h-full object-contain group-hover:scale-105 transition-transform duration-500 drop-shadow-md"
             />
-          </div>
+          </Link>
 
-          {/* Info */}
           <div className="space-y-3 text-center">
             <div className="text-xs text-gray-500 font-medium">Bản Chính Hãng VN/A</div>
-            <h3 className="font-extrabold text-gray-900 text-lg sm:text-xl line-clamp-1 hover:text-cyan-600 transition-colors">
+            <Link
+              to={`/products/${hotDealProduct.slug}`}
+              className="block font-extrabold text-gray-900 text-lg sm:text-xl line-clamp-1 hover:text-cyan-600 transition-colors"
+            >
               {hotDealProduct.name}
-            </h3>
+            </Link>
 
-            {/* Price */}
             <div className="flex items-center justify-center gap-3">
               <span className="text-2xl font-black text-rose-600">
                 {formatCurrency(hotDealProduct.price)}
               </span>
-              <span className="text-sm text-gray-400 line-through">
-                {formatCurrency(hotDealProduct.oldPrice)}
-              </span>
+              {hotDealProduct.oldPrice > hotDealProduct.price && (
+                <span className="text-sm text-gray-400 line-through">
+                  {formatCurrency(hotDealProduct.oldPrice)}
+                </span>
+              )}
             </div>
 
-            {/* Progress Bar (Đã bán 38/50) */}
             <div className="space-y-1 pt-1">
               <div className="flex justify-between text-xs text-gray-500 font-medium">
-                <span>Đã bán: <strong className="text-gray-900">38/50</strong></span>
-                <span className="text-rose-600 font-semibold">Chỉ còn 12 máy</span>
+                <span>Kho hiện có</span>
+                <span className="text-rose-600 font-semibold">
+                  Còn {hotDealProduct.totalStock} sản phẩm
+                </span>
               </div>
               <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-gradient-to-r from-cyan-500 to-rose-500 rounded-full transition-all duration-500" 
+                <div
+                  className="h-full bg-gradient-to-r from-cyan-500 to-rose-500 rounded-full transition-all duration-500"
                   style={{ width: '76%' }}
                 />
               </div>
             </div>
 
-            {/* Countdown Box */}
             <div className="pt-2">
               <div className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1 flex items-center justify-center gap-1">
                 <Clock className="w-3 h-3 text-cyan-600" />
@@ -175,8 +163,7 @@ export default function HotDealSection() {
               </div>
             </div>
 
-            {/* Buy Button */}
-            <button 
+            <button
               onClick={() => addToCart(hotDealProduct)}
               className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 rounded-xl shadow-md cyan-glow-sm transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
             >
@@ -184,13 +171,10 @@ export default function HotDealSection() {
               <span>ĐẶT MUA NGAY</span>
             </button>
           </div>
-
         </div>
 
         {/* ── RIGHT: SẢN PHẨM BÁN CHẠY (BEST SELLERS GRID 2x3) ── */}
         <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-          
-          {/* Header */}
           <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-6 bg-cyan-500 rounded-full" />
@@ -198,70 +182,73 @@ export default function HotDealSection() {
                 Sản phẩm bán chạy
               </h2>
             </div>
-            <a 
-              href="#featured" 
+            <Link
+              to="/products"
               className="text-xs sm:text-sm font-semibold text-cyan-600 hover:text-cyan-700 flex items-center gap-1 transition-colors"
             >
               <span>Xem tất cả</span>
               <ArrowRight className="w-4 h-4" />
-            </a>
+            </Link>
           </div>
 
-          {/* Grid 2 rows x 3 columns */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {bestSellers.map((item) => (
-              <div 
+              <div
                 key={item.id}
                 className="group border border-gray-100 hover:border-cyan-300 rounded-xl p-3 sm:p-4 hover:shadow-lg transition-all flex flex-col justify-between bg-white relative"
               >
-                {/* Product Image */}
-                <div className="w-full h-32 sm:h-36 flex items-center justify-center p-2 mb-2 relative">
-                  <img 
-                    src={item.image} 
+                <Link
+                  to={`/products/${item.slug}`}
+                  className="w-full h-32 sm:h-36 flex items-center justify-center p-2 mb-2 relative"
+                >
+                  <img
+                    src={item.image}
                     alt={item.name}
                     className="max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
                   />
-                  <button 
-                    onClick={() => addToCart(item)}
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      addToCart(item);
+                    }}
                     className="absolute bottom-1 right-1 w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 hover:bg-cyan-500 hover:text-white flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 shadow-sm cursor-pointer"
                     title="Thêm vào giỏ"
                   >
                     <ShoppingCart className="w-4 h-4" />
                   </button>
-                </div>
+                </Link>
 
-                {/* Details */}
                 <div className="space-y-1 text-left">
                   <div className="text-[11px] text-gray-400 font-medium">
                     {item.category}
                   </div>
-                  <h4 className="text-xs sm:text-sm font-bold text-gray-900 line-clamp-2 group-hover:text-cyan-600 transition-colors">
+                  <Link
+                    to={`/products/${item.slug}`}
+                    className="block text-xs sm:text-sm font-bold text-gray-900 line-clamp-2 group-hover:text-cyan-600 transition-colors"
+                  >
                     {item.name}
-                  </h4>
-                  
-                  {/* Rating */}
+                  </Link>
+
                   <div className="flex items-center gap-1 text-[11px] text-amber-500 font-semibold">
                     <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                     <span>{item.rating}</span>
                   </div>
 
-                  {/* Price */}
                   <div className="pt-1 flex flex-col sm:flex-row sm:items-baseline gap-1">
                     <span className="text-sm sm:text-base font-extrabold text-rose-600">
                       {formatCurrency(item.price)}
                     </span>
-                    <span className="text-[11px] text-gray-400 line-through">
-                      {formatCurrency(item.oldPrice)}
-                    </span>
+                    {item.oldPrice > item.price && (
+                      <span className="text-[11px] text-gray-400 line-through">
+                        {formatCurrency(item.oldPrice)}
+                      </span>
+                    )}
                   </div>
                 </div>
-
               </div>
             ))}
           </div>
-
         </div>
-
       </div>
     </section>
   );

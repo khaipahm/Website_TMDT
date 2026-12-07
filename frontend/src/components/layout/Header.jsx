@@ -32,6 +32,7 @@ export default function Header() {
   const cartItemsCount = useCartStore((state) => state.getTotalCount());
   const cartTotalPrice = useCartStore((state) => state.getTotalPrice());
   const openCart = useCartStore((state) => state.openCart);
+  const clearCart = useCartStore((state) => state.clearCart);
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const logout = useAuthStore((state) => state.logout);
@@ -44,8 +45,9 @@ export default function Header() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
+    clearCart(false);
     setUserMenuOpen(false);
     navigate('/');
   };

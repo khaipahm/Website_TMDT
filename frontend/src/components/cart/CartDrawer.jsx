@@ -1,9 +1,11 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 export default function CartDrawer() {
+  const navigate = useNavigate();
   const { 
     items, 
     isOpen, 
@@ -64,7 +66,7 @@ export default function CartDrawer() {
             ) : (
               items.map((item) => (
                 <div 
-                  key={`${item.id}-${item.color}`}
+                  key={item.variantId}
                   className="flex gap-3 p-3 rounded-xl border border-gray-100 bg-white hover:border-cyan-200 transition-colors"
                 >
                   <img 
@@ -79,7 +81,7 @@ export default function CartDrawer() {
                           {item.name}
                         </h4>
                         <button
-                          onClick={() => removeFromCart(item.id)}
+                          onClick={() => removeFromCart(item.variantId)}
                           className="text-gray-400 hover:text-rose-500 transition-colors p-0.5"
                           title="Xóa sản phẩm"
                         >
@@ -94,7 +96,7 @@ export default function CartDrawer() {
                     <div className="flex items-center justify-between mt-2">
                       <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-slate-50">
                         <button
-                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
                           className="p-1 hover:bg-gray-200 text-gray-600"
                         >
                           <Minus className="w-3 h-3" />
@@ -103,7 +105,7 @@ export default function CartDrawer() {
                           {item.quantity}
                         </span>
                         <button
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
                           className="p-1 hover:bg-gray-200 text-gray-600"
                         >
                           <Plus className="w-3 h-3" />
@@ -130,15 +132,16 @@ export default function CartDrawer() {
                 </span>
               </div>
               <p className="text-[11px] text-gray-400">
-                * Đã bao gồm thuế VAT và miễn phí vận chuyển toàn quốc
+                Phí vận chuyển sẽ được tính tại bước thanh toán.
               </p>
               <button 
                 onClick={() => {
-                  alert('Chức năng chuyển trang Checkout sẽ sẵn sàng ngay sau đây!');
+                  closeCart();
+                  navigate('/cart');
                 }}
                 className="w-full bg-gradient-to-r from-cyan-500 via-cyan-400 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-gray-950 font-black py-3 rounded-xl shadow-lg cyan-glow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>TIẾN HÀNH THANH TOÁN</span>
+                <span>XEM GIỎ HÀNG</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

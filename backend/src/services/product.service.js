@@ -8,6 +8,10 @@ export const getProductsService = async (query) => {
     limit = 12,
     brandId,
     categoryId,
+    brandSlug,
+    categorySlug,
+    isFeatured,
+    isHotDeal,
     minPrice,
     maxPrice,
     keyword,
@@ -15,11 +19,17 @@ export const getProductsService = async (query) => {
     sortOrder = 'desc',
   } = query;
 
-  const skip = (Number(page) - 1) * Number(limit);
+  const pageNum = Math.max(1, Number(page) || 1);
+  const limitNum = Math.max(1, Number(limit) || 12);
+  const skip = (pageNum - 1) * limitNum;
 
   const where = {
     ...(brandId && { brandId: Number(brandId) }),
     ...(categoryId && { categoryId: Number(categoryId) }),
+    ...(brandSlug && { brand: { slug: brandSlug } }),
+    ...(categorySlug && { category: { slug: categorySlug } }),
+    ...(isFeatured === 'true' && { isFeatured: true }),
+    ...(isHotDeal === 'true' && { isHotDeal: true }),
     ...(keyword && {
       OR: [
         { name: { contains: keyword, mode: 'insensitive' } },
@@ -40,33 +50,80 @@ export const getProductsService = async (query) => {
       : {}),
   };
 
-  const [products, total] = await Promise.all([
-    prisma.product.findMany({
+  const allowedOrderFields = ['createdAt', 'name', 'updatedAt'];
+  const orderField = allowedOrderFields.includes(sortBy) ? sortBy : 'createdAt';
+  const orderDir = sortOrder === 'asc' ? 'asc' : 'desc';
+
+  const includeConfig = {
+    brand: { select: { id: true, name: true, slug: true } },
+    category: { select: { id: true, name: true, slug: true } },
+    images: { orderBy: { displayOrder: 'asc' } },
+    variants: {
+      select: { id: true, color: true, colorHex: true, ram: true, rom: true, price: true, oldPrice: true, stock: true, sku: true },
+      orderBy: { price: 'asc' },
+    },
+    reviews: {
+      where: { isVisible: true },
+      select: { rating: true },
+    },
+    _count: { select: { reviews: true } },
+  };
+
+  let products;
+  let total;
+
+  if (sortBy === 'price-asc' || sortBy === 'price-desc' || sortBy === 'rating') {
+    const allMatched = await prisma.product.findMany({
       where,
-      skip,
-      take: Number(limit),
-      orderBy: { [sortBy]: sortOrder },
-      include: {
-        brand: { select: { id: true, name: true, slug: true } },
-        category: { select: { id: true, name: true, slug: true } },
-        images: { orderBy: { displayOrder: 'asc' }, take: 1 },
-        variants: {
-          select: { id: true, color: true, ram: true, rom: true, price: true, stock: true },
-          orderBy: { price: 'asc' },
-        },
-        _count: { select: { reviews: true } },
-      },
-    }),
-    prisma.product.count({ where }),
-  ]);
+      include: includeConfig,
+      orderBy: { createdAt: 'desc' },
+    });
+    total = allMatched.length;
+
+    const getMinPrice = (p) => (p.variants?.[0] ? Number(p.variants[0].price) : 0);
+    const getAvgRating = (p) =>
+      p.reviews?.length
+        ? p.reviews.reduce((sum, r) => sum + r.rating, 0) / p.reviews.length
+        : 0;
+
+    allMatched.sort((a, b) => {
+      if (sortBy === 'price-asc') return getMinPrice(a) - getMinPrice(b);
+      if (sortBy === 'price-desc') return getMinPrice(b) - getMinPrice(a);
+      return getAvgRating(b) - getAvgRating(a);
+    });
+
+    products = allMatched.slice(skip, skip + limitNum);
+  } else {
+    [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip,
+        take: limitNum,
+        orderBy: { [orderField]: orderDir },
+        include: includeConfig,
+      }),
+      prisma.product.count({ where }),
+    ]);
+  }
+
+  const normalized = products.map(({ reviews, ...rest }) => {
+    const avgRating = reviews?.length
+      ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1))
+      : 5.0;
+    return {
+      ...rest,
+      avgRating,
+      reviewCount: rest._count?.reviews || 0,
+    };
+  });
 
   return {
-    products,
+    products: normalized,
     pagination: {
       total,
-      page: Number(page),
-      limit: Number(limit),
-      totalPages: Math.ceil(total / Number(limit)),
+      page: pageNum,
+      limit: limitNum,
+      totalPages: Math.max(1, Math.ceil(total / limitNum)),
     },
   };
 };
@@ -88,19 +145,50 @@ export const getProductDetailService = async (idOrSlug) => {
           user: { select: { id: true, name: true } },
         },
         orderBy: { createdAt: 'desc' },
-        take: 10,
+        take: 20,
       },
       _count: { select: { reviews: true } },
     },
   });
 
   if (!product) throw new AppError('Không tìm thấy sản phẩm', 404);
-  return product;
+
+  const avgRating = product.reviews?.length
+    ? Number((product.reviews.reduce((sum, r) => sum + r.rating, 0) / product.reviews.length).toFixed(1))
+    : 5.0;
+
+  return {
+    ...product,
+    avgRating,
+    reviewCount: product._count?.reviews || 0,
+  };
 };
+
+const toSlug = (text) =>
+  String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
 
 // ── [Admin] Tạo sản phẩm mới ──
 export const createProductService = async (data) => {
-  const { name, slug, description, brandId, categoryId, variants = [], images = [] } = data;
+  const {
+    name,
+    slug: rawSlug,
+    description,
+    specs,
+    isFeatured = false,
+    isHotDeal = false,
+    brandId,
+    categoryId,
+    variants = [],
+    images = [],
+  } = data;
+
+  const slug = rawSlug?.trim() || `${toSlug(name)}-${Date.now().toString().slice(-4)}`;
 
   const existing = await prisma.product.findUnique({ where: { slug } });
   if (existing) throw new AppError('Slug này đã được sử dụng', 400);
@@ -110,6 +198,9 @@ export const createProductService = async (data) => {
       name,
       slug,
       description,
+      ...(specs !== undefined && { specs }),
+      isFeatured: Boolean(isFeatured),
+      isHotDeal: Boolean(isHotDeal),
       brandId: Number(brandId),
       categoryId: Number(categoryId),
       images: {
@@ -119,13 +210,15 @@ export const createProductService = async (data) => {
         })),
       },
       variants: {
-        create: variants.map((v) => ({
-          color: v.color,
-          ram: v.ram,
-          rom: v.rom,
+        create: variants.map((v, idx) => ({
+          color: v.color || 'Tiêu chuẩn',
+          colorHex: v.colorHex || '#1e293b',
+          ram: v.ram || 'N/A',
+          rom: v.rom || 'Tiêu chuẩn',
           price: v.price,
+          ...(v.oldPrice !== undefined && v.oldPrice !== null && { oldPrice: v.oldPrice }),
           stock: v.stock ?? 0,
-          sku: v.sku,
+          sku: v.sku || `${slug.toUpperCase()}-${idx + 1}-${Date.now().toString().slice(-4)}`,
         })),
       },
     },
@@ -145,7 +238,7 @@ export const updateProductService = async (id, data) => {
   const product = await prisma.product.findUnique({ where: { id: Number(id) } });
   if (!product) throw new AppError('Không tìm thấy sản phẩm', 404);
 
-  const { name, slug, description, brandId, categoryId } = data;
+  const { name, slug, description, specs, isFeatured, isHotDeal, brandId, categoryId } = data;
 
   if (slug && slug !== product.slug) {
     const existing = await prisma.product.findUnique({ where: { slug } });
@@ -158,6 +251,9 @@ export const updateProductService = async (id, data) => {
       ...(name && { name }),
       ...(slug && { slug }),
       ...(description !== undefined && { description }),
+      ...(specs !== undefined && { specs }),
+      ...(isFeatured !== undefined && { isFeatured: Boolean(isFeatured) }),
+      ...(isHotDeal !== undefined && { isHotDeal: Boolean(isHotDeal) }),
       ...(brandId && { brandId: Number(brandId) }),
       ...(categoryId && { categoryId: Number(categoryId) }),
     },

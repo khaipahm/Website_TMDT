@@ -1,86 +1,19 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Package, Clock, Truck, CheckCircle, XCircle,
-  ChevronDown, ChevronUp, Eye, ShoppingBag
+  Package,
+  Clock,
+  Truck,
+  CheckCircle,
+  XCircle,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  ShoppingBag,
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatCurrency';
-import { useAuthStore } from '../store/useAuthStore';
+import { getMyOrdersApi } from '../api/order.api';
 
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-const MOCK_ORDERS = [
-  {
-    id: 'ORD-2024-001',
-    createdAt: '2024-10-20T10:30:00Z',
-    status: 'DELIVERED',
-    paymentMethod: 'COD',
-    paymentStatus: 'PAID',
-    items: [
-      {
-        id: 1,
-        name: 'iPhone 15 Pro Max',
-        color: 'Titan Tự Nhiên',
-        storage: '256GB',
-        price: 29490000,
-        quantity: 1,
-        image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=200',
-      },
-    ],
-    total: 29490000,
-    address: '123 Nguyễn Văn Linh, Q.7, TP.HCM',
-  },
-  {
-    id: 'ORD-2024-002',
-    createdAt: '2024-10-25T14:00:00Z',
-    status: 'SHIPPING',
-    paymentMethod: 'VNPAY',
-    paymentStatus: 'PAID',
-    items: [
-      {
-        id: 2,
-        name: 'Samsung Galaxy S24 Ultra',
-        color: 'Titanium Black',
-        storage: '512GB',
-        price: 31990000,
-        quantity: 1,
-        image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=200',
-      },
-      {
-        id: 3,
-        name: 'Ốp lưng S24 Ultra',
-        color: 'Đen',
-        storage: '',
-        price: 290000,
-        quantity: 2,
-        image: 'https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=200',
-      },
-    ],
-    total: 32570000,
-    address: '456 Lê Văn Việt, Q.9, TP.HCM',
-  },
-  {
-    id: 'ORD-2024-003',
-    createdAt: '2024-11-01T09:00:00Z',
-    status: 'PENDING',
-    paymentMethod: 'SEPAY',
-    paymentStatus: 'PENDING',
-    items: [
-      {
-        id: 4,
-        name: 'Xiaomi 14 Ultra',
-        color: 'Trắng',
-        storage: '512GB',
-        price: 26990000,
-        quantity: 1,
-        image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=200',
-      },
-    ],
-    total: 26990000,
-    address: '789 Đinh Tiên Hoàng, Q.1, TP.HCM',
-  },
-];
-
-// ─── Config ───────────────────────────────────────────────────────────────────
 const TABS = [
   { key: 'ALL', label: 'Tất cả' },
   { key: 'PENDING', label: 'Chờ xác nhận' },
@@ -100,6 +33,11 @@ const STATUS_CONFIG = {
     label: 'Đã thanh toán',
     color: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
     icon: <CheckCircle size={13} />,
+  },
+  PROCESSING: {
+    label: 'Đang xử lý',
+    color: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+    icon: <Package size={13} />,
   },
   SHIPPING: {
     label: 'Đang vận chuyển',
@@ -128,27 +66,70 @@ const TIMELINE_STEPS = [
 const STATUS_ORDER = ['PENDING', 'PAID', 'SHIPPING', 'DELIVERED'];
 
 function formatDate(iso) {
-  const d = new Date(iso);
-  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }
 
 function formatTime(iso) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 const PAYMENT_LABEL = {
-  COD: 'COD',
-  VNPAY: 'VNPay',
-  MOMO: 'MoMo',
-  SEPAY: 'VietQR',
+  cod: 'COD (Thanh toán khi nhận hàng)',
+  vnpay: 'VNPay',
+  momo: 'Ví MoMo',
+  sepay: 'Chuyển khoản VietQR',
 };
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+function mapOrder(o) {
+  const addr = o.address;
+  const fullAddress = addr
+    ? `${addr.fullName} (${addr.phone}) - ${addr.street}, ${addr.district}, ${addr.city}`
+    : 'Chưa có thông tin địa chỉ';
+
+  return {
+    id: o.id,
+    displayId: `ORD-${String(o.id).padStart(4, '0')}`,
+    createdAt: o.createdAt,
+    status: o.status,
+    paymentMethod: (o.paymentMethod || 'cod').toLowerCase(),
+    paymentStatus: o.payment?.status || 'PENDING',
+    total: Number(o.totalAmount || 0),
+    address: fullAddress,
+    items: (o.items || []).map((item) => {
+      const v = item.variant || {};
+      const p = v.product || {};
+      return {
+        id: item.id,
+        name: p.name || 'Sản phẩm',
+        color: v.color || '',
+        storage: v.rom || '',
+        price: Number(item.priceSnapshot || 0),
+        quantity: item.quantity,
+        image:
+          p.images?.[0]?.url ||
+          'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=200',
+      };
+    }),
+  };
+}
+
 function StatusBadge({ status }) {
-  const cfg = STATUS_CONFIG[status] || { label: status, color: 'bg-gray-700 text-gray-400', icon: null };
+  const cfg = STATUS_CONFIG[status] || {
+    label: status,
+    color: 'bg-gray-700 text-gray-400',
+    icon: null,
+  };
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${cfg.color}`}>
+    <span
+      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${cfg.color}`}
+    >
       {cfg.icon}
       {cfg.label}
     </span>
@@ -165,11 +146,11 @@ function OrderTimeline({ currentStatus }) {
     );
   }
 
-  const currentIdx = STATUS_ORDER.indexOf(currentStatus);
+  const normalized = currentStatus === 'PROCESSING' ? 'PAID' : currentStatus;
+  const currentIdx = STATUS_ORDER.indexOf(normalized);
 
   return (
     <div className="relative flex items-center justify-between">
-      {/* Connector line */}
       <div className="absolute top-4 left-4 right-4 h-0.5 bg-gray-700" />
       <div
         className="absolute top-4 left-4 h-0.5 bg-cyan-500 transition-all duration-500"
@@ -183,8 +164,8 @@ function OrderTimeline({ currentStatus }) {
       />
 
       {TIMELINE_STEPS.map((step, idx) => {
-        const done = STATUS_ORDER.indexOf(currentStatus) >= idx;
-        const active = STATUS_ORDER.indexOf(currentStatus) === idx;
+        const done = currentIdx >= idx;
+        const active = currentIdx === idx;
         return (
           <div key={step.key} className="relative flex flex-col items-center gap-1.5 z-10">
             <div
@@ -208,16 +189,14 @@ function OrderTimeline({ currentStatus }) {
 
 function OrderCard({ order }) {
   const [expanded, setExpanded] = useState(false);
-  const cfg = STATUS_CONFIG[order.status];
 
   return (
     <div className="bg-[#111827] border border-gray-800 rounded-2xl overflow-hidden transition-all hover:border-gray-700">
-      {/* Card Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-800">
         <div className="flex items-center gap-3">
           <Package size={16} className="text-cyan-400 shrink-0" />
           <div>
-            <p className="font-bold text-sm text-white">{order.id}</p>
+            <p className="font-bold text-sm text-white">{order.displayId}</p>
             <p className="text-xs text-gray-500 mt-0.5">
               {formatDate(order.createdAt)} · {formatTime(order.createdAt)}
             </p>
@@ -226,7 +205,6 @@ function OrderCard({ order }) {
         <StatusBadge status={order.status} />
       </div>
 
-      {/* Items Preview */}
       <div className="px-5 py-4 space-y-3">
         {order.items.map((item) => (
           <div key={item.id} className="flex items-center gap-3">
@@ -249,11 +227,10 @@ function OrderCard({ order }) {
         ))}
       </div>
 
-      {/* Card Footer */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-t border-gray-800 bg-[#0d1117]/40">
         <div>
           <p className="text-xs text-gray-500 mb-0.5">
-            {PAYMENT_LABEL[order.paymentMethod] || order.paymentMethod}
+            {PAYMENT_LABEL[order.paymentMethod] || order.paymentMethod.toUpperCase()}
           </p>
           <p className="text-lg font-bold text-cyan-400">{formatCurrency(order.total)}</p>
         </div>
@@ -267,23 +244,25 @@ function OrderCard({ order }) {
         </button>
       </div>
 
-      {/* Expanded Panel */}
       {expanded && (
         <div className="px-5 py-5 border-t border-gray-800 space-y-5 bg-[#0b0f19]/60">
-          {/* Shipping address */}
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Địa chỉ giao hàng</p>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">
+              Địa chỉ giao hàng
+            </p>
             <p className="text-sm text-gray-300">{order.address}</p>
           </div>
 
-          {/* All items detailed */}
           <div>
             <p className="text-xs text-gray-500 uppercase tracking-wider mb-3">
               Chi tiết sản phẩm ({order.items.length})
             </p>
             <div className="space-y-3">
               {order.items.map((item) => (
-                <div key={item.id} className="flex items-center gap-3 bg-[#111827] rounded-xl p-3 border border-gray-800">
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 bg-[#111827] rounded-xl p-3 border border-gray-800"
+                >
                   <div className="w-14 h-14 rounded-lg overflow-hidden bg-[#0d1117] shrink-0">
                     <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                   </div>
@@ -292,20 +271,25 @@ function OrderCard({ order }) {
                     <p className="text-xs text-gray-500 mt-0.5">
                       {[item.color, item.storage].filter(Boolean).join(' · ')}
                     </p>
-                    <p className="text-xs text-gray-500 mt-0.5">Đơn giá: {formatCurrency(item.price)}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      Đơn giá: {formatCurrency(item.price)}
+                    </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-xs text-gray-500 mb-0.5">x{item.quantity}</p>
-                    <p className="font-bold text-cyan-400">{formatCurrency(item.price * item.quantity)}</p>
+                    <p className="font-bold text-cyan-400">
+                      {formatCurrency(item.price * item.quantity)}
+                    </p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Timeline */}
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-4">Trạng thái đơn hàng</p>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-4">
+              Trạng thái đơn hàng
+            </p>
             <OrderTimeline currentStatus={order.status} />
           </div>
         </div>
@@ -314,33 +298,52 @@ function OrderCard({ order }) {
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function MyOrdersPage() {
-  const { user } = useAuthStore();
   const [activeTab, setActiveTab] = useState('ALL');
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    getMyOrdersApi({ limit: 50 })
+      .then((res) => {
+        if (!mounted) return;
+        const list = res.data?.data?.orders || [];
+        setOrders(list.map(mapOrder));
+      })
+      .catch((err) => {
+        console.error('Lỗi tải đơn hàng:', err);
+        if (mounted) setOrders([]);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const filteredOrders =
     activeTab === 'ALL'
-      ? MOCK_ORDERS
-      : MOCK_ORDERS.filter((o) => o.status === activeTab);
+      ? orders
+      : orders.filter((o) => o.status === activeTab);
 
   return (
     <div className="min-h-screen bg-[#0b0f19] text-white">
       <div className="max-w-3xl mx-auto px-4 py-8">
-        {/* Page Header */}
         <div className="flex items-center gap-3 mb-6">
           <Package size={24} className="text-cyan-400" />
           <h1 className="text-2xl font-bold">Đơn hàng của tôi</h1>
-          <span className="ml-auto text-sm text-gray-500">{MOCK_ORDERS.length} đơn hàng</span>
+          <span className="ml-auto text-sm text-gray-500">{orders.length} đơn hàng</span>
         </div>
 
-        {/* Tab Filter */}
         <div className="flex gap-2 overflow-x-auto pb-2 mb-6 scrollbar-none">
           {TABS.map((tab) => {
             const count =
               tab.key === 'ALL'
-                ? MOCK_ORDERS.length
-                : MOCK_ORDERS.filter((o) => o.status === tab.key).length;
+                ? orders.length
+                : orders.filter((o) => o.status === tab.key).length;
             return (
               <button
                 key={tab.key}
@@ -355,7 +358,9 @@ export default function MyOrdersPage() {
                 {count > 0 && (
                   <span
                     className={`text-xs rounded-full px-1.5 py-0.5 ${
-                      activeTab === tab.key ? 'bg-black/20 text-black' : 'bg-gray-700 text-gray-300'
+                      activeTab === tab.key
+                        ? 'bg-black/20 text-black'
+                        : 'bg-gray-700 text-gray-300'
                     }`}
                   >
                     {count}
@@ -366,15 +371,22 @@ export default function MyOrdersPage() {
           })}
         </div>
 
-        {/* Order List */}
-        {filteredOrders.length > 0 ? (
+        {loading ? (
+          <div className="space-y-4">
+            {[1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-44 rounded-2xl bg-[#111827] border border-gray-800 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : filteredOrders.length > 0 ? (
           <div className="space-y-4">
             {filteredOrders.map((order) => (
               <OrderCard key={order.id} order={order} />
             ))}
           </div>
         ) : (
-          // Empty State
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="w-20 h-20 rounded-full bg-gray-800 flex items-center justify-center mb-5">
               <ShoppingBag size={36} className="text-gray-600" />
@@ -388,7 +400,7 @@ export default function MyOrdersPage() {
                 : `Không có đơn hàng ở trạng thái "${TABS.find((t) => t.key === activeTab)?.label}".`}
             </p>
             <Link
-              to="/"
+              to="/products"
               className="flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-black font-bold px-6 py-3 rounded-xl transition-all"
             >
               <ShoppingBag size={18} />

@@ -1,14 +1,16 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import CartDrawer from './components/cart/CartDrawer';
 import { useAuthStore } from './store/useAuthStore';
+import { useCartStore } from './store/useCartStore';
 
 // Lazy-load pages for code splitting
 const HomePage = lazy(() => import('./pages/HomePage'));
 const ProductListPage = lazy(() => import('./pages/ProductListPage'));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
+const CartPage = lazy(() => import('./pages/CartPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
 const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage'));
@@ -32,8 +34,10 @@ function ProtectedRoute({ children }) {
 function AdminRoute({ children }) {
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const hydrating = useAuthStore((s) => s.hydrating);
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (user && user.role !== 'ADMIN') return <Navigate to="/" replace />;
+  if (hydrating || !user) return <PageLoader />;
+  if (user.role !== 'ADMIN') return <Navigate to="/" replace />;
   return children;
 }
 
@@ -62,6 +66,17 @@ function MainLayout({ children }) {
 }
 
 export default function App() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const hydrateUser = useAuthStore((s) => s.hydrateUser);
+  const fetchCart = useCartStore((s) => s.fetchCart);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      hydrateUser();
+      fetchCart();
+    }
+  }, [isAuthenticated, hydrateUser, fetchCart]);
+
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
@@ -87,6 +102,14 @@ export default function App() {
           element={
             <MainLayout>
               <ProductDetailPage />
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/cart"
+          element={
+            <MainLayout>
+              <CartPage />
             </MainLayout>
           }
         />

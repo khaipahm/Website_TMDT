@@ -1,10 +1,13 @@
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link, useLocation } from 'react-router-dom';
 import {
   CheckCircle2, XCircle, Clock, ShoppingBag, Home, ArrowRight
 } from 'lucide-react';
+import { formatCurrency } from '../utils/formatCurrency';
 
 export default function PaymentResultPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const payment = location.state?.payment;
   const status = searchParams.get('status'); // 'success' | 'failed' | 'pending'
   const orderId = searchParams.get('orderId');
   const vnpCode = searchParams.get('vnp_ResponseCode'); // VNPay specific
@@ -126,6 +129,44 @@ export default function PaymentResultPage() {
                 <div className="bg-[#0d1117] rounded-xl p-4 mb-6 border border-gray-700">
                   <p className="text-sm text-gray-500 mb-1">Mã đơn hàng</p>
                   <p className="text-lg font-bold text-cyan-400">{orderId}</p>
+                </div>
+              )}
+
+              {payment?.type === 'qr' && (
+                <div className="bg-[#0d1117] rounded-xl p-4 mb-6 border border-cyan-500/20 text-left">
+                  <p className="text-sm font-semibold text-cyan-400 mb-3">Thông tin chuyển khoản</p>
+                  {payment.qrImageUrl && (
+                    <div className="bg-white rounded-lg p-2 w-48 h-48 mx-auto mb-4">
+                      <img src={payment.qrImageUrl} alt="Mã QR thanh toán" className="w-full h-full object-contain" />
+                    </div>
+                  )}
+                  <dl className="space-y-2 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500">Ngân hàng</dt>
+                      <dd className="text-white text-right">{payment.bankName}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500">Số tài khoản</dt>
+                      <dd className="text-white text-right">{payment.bankAccount}</dd>
+                    </div>
+                    {payment.accountName && (
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-gray-500">Chủ tài khoản</dt>
+                        <dd className="text-white text-right">{payment.accountName}</dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500">Số tiền</dt>
+                      <dd className="text-cyan-400 font-semibold text-right">{formatCurrency(Number(payment.amount))}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500">Nội dung</dt>
+                      <dd className="text-white font-mono text-right">{payment.transferContent}</dd>
+                    </div>
+                  </dl>
+                  <p className="text-xs text-yellow-400 mt-4">
+                    Vui lòng chuyển khoản đúng số tiền và nội dung để hệ thống tự xác nhận.
+                  </p>
                 </div>
               )}
 

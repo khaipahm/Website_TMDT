@@ -12,10 +12,12 @@ import {
 } from 'lucide-react';
 import { loginApi } from '../api/auth.api';
 import { useAuthStore } from '../store/useAuthStore';
+import { useCartStore } from '../store/useCartStore';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
+  const fetchCart = useCartStore((state) => state.fetchCart);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,7 +50,8 @@ export default function LoginPage() {
       }
 
       login(user, token);
-      navigate('/');
+      fetchCart();
+      navigate(user?.role === 'ADMIN' ? '/admin/dashboard' : '/');
     } catch (error) {
       console.error('Login error:', error);
       const message = error.response?.data?.message || 'Email hoặc mật khẩu không chính xác. Vui lòng thử lại!';
