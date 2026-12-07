@@ -302,26 +302,29 @@ export default function MyOrdersPage() {
   const [activeTab, setActiveTab] = useState('ALL');
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchOrders = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await getMyOrdersApi({ limit: 50 });
+      const list = res.data?.data?.orders || [];
+      setOrders(list.map(mapOrder));
+    } catch (err) {
+      console.error('Lỗi tải đơn hàng:', err);
+      setOrders([]);
+      setError(
+        err.response?.data?.message ||
+          'Không thể tải danh sách đơn hàng. Vui lòng đăng nhập lại hoặc thử lại sau.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    let mounted = true;
-    setLoading(true);
-    getMyOrdersApi({ limit: 50 })
-      .then((res) => {
-        if (!mounted) return;
-        const list = res.data?.data?.orders || [];
-        setOrders(list.map(mapOrder));
-      })
-      .catch((err) => {
-        console.error('Lỗi tải đơn hàng:', err);
-        if (mounted) setOrders([]);
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
+    fetchOrders();
   }, []);
 
   const filteredOrders =
@@ -379,6 +382,25 @@ export default function MyOrdersPage() {
                 className="h-44 rounded-2xl bg-[#111827] border border-gray-800 animate-pulse"
               />
             ))}
+          </div>
+        ) : error ? (
+          <div className="bg-[#111827] border border-red-500/30 rounded-2xl p-8 text-center space-y-4">
+            <XCircle size={40} className="text-red-400 mx-auto" />
+            <p className="text-sm text-red-300">{error}</p>
+            <div className="flex justify-center gap-3">
+              <button
+                onClick={fetchOrders}
+                className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-sm"
+              >
+                Thử lại
+              </button>
+              <Link
+                to="/login"
+                className="px-4 py-2 rounded-xl border border-gray-700 text-gray-300 hover:text-white text-sm"
+              >
+                Đăng nhập lại
+              </Link>
+            </div>
           </div>
         ) : filteredOrders.length > 0 ? (
           <div className="space-y-4">

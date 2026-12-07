@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL,
   withCredentials: true,
   timeout: 15000,
 });
@@ -32,8 +34,17 @@ api.interceptors.response.use(
   (res) => res,
   async (error) => {
     const originalRequest = error.config;
+    const reqUrl = originalRequest?.url || '';
+    const isAuthEndpoint =
+      reqUrl.includes('/auth/refresh-token') ||
+      reqUrl.includes('/auth/login') ||
+      reqUrl.includes('/auth/register');
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      !originalRequest?._retry &&
+      !isAuthEndpoint
+    ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -49,8 +60,15 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { data } = await api.post('/auth/refresh-token');
-        const newToken = data.data.accessToken;
+        // Dùng axios gốc để không đi qua interceptor của `api` gây deadlock khi refresh cũng 401
+        const { data } = await axios.post(
+          `${baseURL}/auth/refresh-token`,
+          {},
+          { withCredentials: true, timeout: 15000 }
+        );
+        const newToken = data?.data?.accessToken;
+        if (!newToken) throw new Error('Không nhận được accessToken mới');
+
         localStorage.setItem('accessToken', newToken);
         processQueue(null, newToken);
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
@@ -58,7 +76,9 @@ api.interceptors.response.use(
       } catch (err) {
         processQueue(err, null);
         localStorage.removeItem('accessToken');
-        window.location.href = '/login';
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
         return Promise.reject(err);
       } finally {
         isRefreshing = false;

@@ -108,7 +108,7 @@ export default function Header() {
                 </div>
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-black tracking-tight bg-gradient-to-r from-white via-cyan-200 to-cyan-400 bg-clip-text text-transparent">
+                <span className="text-xl font-black tracking-tight text-white">
                   MOBILE<span className="text-cyan-400">STORE</span>
                 </span>
                 <span className="text-[10px] uppercase tracking-widest text-cyan-400/80 font-medium -mt-1">
