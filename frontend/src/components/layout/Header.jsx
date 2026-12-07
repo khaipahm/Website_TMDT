@@ -12,7 +12,6 @@ import {
   Cable, 
   Flame, 
   Newspaper, 
-  MapPin, 
   Menu, 
   X,
   ShieldCheck,
@@ -58,8 +57,7 @@ export default function Header() {
     { label: 'TAI NGHE & ÂM THANH', icon: Headphones, to: '/products?category=tai-nghe', hot: false },
     { label: 'PHỤ KIỆN', icon: Cable, to: '/products?category=phu-kien', hot: false },
     { label: 'KHUYẾN MÃI HOT', icon: Flame, to: '/products?sale=true', hot: true },
-    { label: 'BLOG CÔNG NGHỆ', icon: Newspaper, to: '/products', hot: false },
-    { label: 'HỆ THỐNG CỬA HÀNG', icon: MapPin, to: '/', hot: false },
+    { label: 'BLOG CÔNG NGHỆ', icon: Newspaper, to: '/blog', hot: false },
   ];
 
   return (
@@ -79,14 +77,9 @@ export default function Header() {
           </div>
 
           <div className="flex items-center gap-5 text-gray-300">
-            <a href="#footer" className="hover:text-cyan-400 transition-colors flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-cyan-400" />
-              Hệ thống 28 cửa hàng
-            </a>
-            <span className="text-gray-700">|</span>
-            <a href="#blog" className="hover:text-cyan-400 transition-colors">
+            <Link to="/blog" className="hover:text-cyan-400 transition-colors">
               Tin công nghệ
-            </a>
+            </Link>
             <span className="text-gray-700">|</span>
             <span className="text-gray-300 font-semibold flex items-center gap-1">
               Hotline: <strong className="text-cyan-400">1800.6868</strong> (Miễn phí)
