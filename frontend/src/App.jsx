@@ -15,6 +15,7 @@ const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
 const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
+const InfoPage = lazy(() => import('./pages/InfoPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -155,6 +156,22 @@ export default function App() {
           element={
             <MainLayout>
               <BlogPage />
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/info"
+          element={
+            <MainLayout>
+              <InfoPage />
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/info/:slug"
+          element={
+            <MainLayout>
+              <InfoPage />
             </MainLayout>
           }
         />

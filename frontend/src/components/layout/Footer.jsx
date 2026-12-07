@@ -1,15 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Mail, 
   Phone, 
   MapPin, 
   Clock, 
   Send, 
-  ShieldCheck, 
-  CreditCard 
+  ShieldCheck 
 } from 'lucide-react';
 
 export default function Footer() {
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail('');
+  };
+
   return (
     <footer id="footer" className="mt-20 bg-[#090d16] text-gray-300 border-t border-gray-800">
       
@@ -31,17 +41,23 @@ export default function Footer() {
           </div>
 
           {/* Subscribe Form */}
-          <div className="flex items-center w-full md:w-auto max-w-md">
+          <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row items-stretch sm:items-center w-full md:w-auto max-w-md gap-2 sm:gap-0">
             <input 
               type="email" 
-              placeholder="Nhập địa chỉ email của bạn..."
-              className="bg-gray-800 text-white text-xs px-4 py-2.5 rounded-l-xl border border-gray-700 focus:outline-none focus:border-cyan-500 flex-1 w-full"
+              required
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setSubscribed(false);
+              }}
+              placeholder={subscribed ? 'Đã đăng ký nhận ưu đãi thành công!' : 'Nhập địa chỉ email của bạn...'}
+              className="bg-gray-800 text-white text-xs px-4 py-2.5 rounded-xl sm:rounded-r-none border border-gray-700 focus:outline-none focus:border-cyan-500 flex-1 w-full"
             />
-            <button className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-gray-950 font-bold px-5 py-2.5 rounded-r-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer">
-              <span>ĐĂNG KÝ</span>
+            <button type="submit" className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-gray-950 font-bold px-5 py-2.5 rounded-xl sm:rounded-l-none text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+              <span>{subscribed ? 'ĐÃ ĐĂNG KÝ' : 'ĐĂNG KÝ'}</span>
               <Send className="w-3.5 h-3.5" />
             </button>
-          </div>
+          </form>
 
           {/* Social Icons (SVGs) */}
           <div className="flex items-center gap-3">
@@ -104,11 +120,11 @@ export default function Footer() {
               CHÍNH SÁCH BÁN HÀNG
             </h4>
             <ul className="space-y-2 text-xs text-gray-400">
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Chính sách bảo hành 12 tháng</a></li>
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Chính sách 1 đổi 1 trong 30 ngày</a></li>
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Chính sách vận chuyển & giao hàng</a></li>
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Chính sách bảo mật thông tin</a></li>
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Quy định và hình thức thanh toán</a></li>
+              <li><Link to="/info/chinh-sach-bao-hanh" className="hover:text-cyan-400 transition-colors">Chính sách bảo hành 12 tháng</Link></li>
+              <li><Link to="/info/chinh-sach-doi-tra" className="hover:text-cyan-400 transition-colors">Chính sách 1 đổi 1 trong 30 ngày</Link></li>
+              <li><Link to="/info/chinh-sach-van-chuyen" className="hover:text-cyan-400 transition-colors">Chính sách vận chuyển & giao hàng</Link></li>
+              <li><Link to="/info/chinh-sach-bao-mat" className="hover:text-cyan-400 transition-colors">Chính sách bảo mật thông tin</Link></li>
+              <li><Link to="/info/quy-dinh-thanh-toan" className="hover:text-cyan-400 transition-colors">Quy định và hình thức thanh toán</Link></li>
             </ul>
           </div>
 
@@ -118,11 +134,11 @@ export default function Footer() {
               HỖ TRỢ KHÁCH HÀNG
             </h4>
             <ul className="space-y-2 text-xs text-gray-400">
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Hướng dẫn mua hàng online</a></li>
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Hướng dẫn trả góp lãi suất 0%</a></li>
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Tra cứu hóa đơn điện tử</a></li>
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Tra cứu tiến độ bảo hành</a></li>
-              <li><a href="#" className="hover:text-cyan-400 transition-colors">Góp ý & Khiếu nại dịch vụ</a></li>
+              <li><Link to="/info/huong-dan-mua-hang" className="hover:text-cyan-400 transition-colors">Hướng dẫn mua hàng online</Link></li>
+              <li><Link to="/info/huong-dan-tra-gop" className="hover:text-cyan-400 transition-colors">Hướng dẫn trả góp lãi suất 0%</Link></li>
+              <li><Link to="/info/tra-cuu-hoa-don" className="hover:text-cyan-400 transition-colors">Tra cứu hóa đơn điện tử</Link></li>
+              <li><Link to="/info/tra-cuu-bao-hanh" className="hover:text-cyan-400 transition-colors">Tra cứu tiến độ bảo hành</Link></li>
+              <li><Link to="/info/gop-y-khieu-nai" className="hover:text-cyan-400 transition-colors">Góp ý & Khiếu nại dịch vụ</Link></li>
             </ul>
           </div>
 
