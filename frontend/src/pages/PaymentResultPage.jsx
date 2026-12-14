@@ -1,6 +1,14 @@
+import { useState } from 'react';
 import { useSearchParams, Link, useLocation } from 'react-router-dom';
 import {
-  CheckCircle2, XCircle, Clock, ShoppingBag, Home, ArrowRight
+  CheckCircle2,
+  XCircle,
+  Clock,
+  ShoppingBag,
+  Home,
+  ArrowRight,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatCurrency';
 
@@ -10,15 +18,38 @@ export default function PaymentResultPage() {
   const payment = location.state?.payment;
   const status = searchParams.get('status'); // 'success' | 'failed' | 'pending'
   const orderId = searchParams.get('orderId');
-  const vnpCode = searchParams.get('vnp_ResponseCode'); // VNPay specific
+  const vnpCode = searchParams.get('vnp_ResponseCode');
+
+  const [copiedField, setCopiedField] = useState('');
 
   // Determine final status
   const isSuccess = status === 'success' || vnpCode === '00';
   const isFailed = status === 'failed' || (vnpCode && vnpCode !== '00');
   const isPending = !isSuccess && !isFailed;
 
+  const qrInfo = {
+    bankName: payment?.bankName || 'VietinBank',
+    bankBranch: payment?.bankBranch || 'CN DONG HAI PHONG - PGD DO SON',
+    bankAccount: payment?.bankAccount || '105879669225',
+    accountName: payment?.accountName || 'PHAM VAN KHAI',
+    amount: payment?.amount,
+    transferContent:
+      payment?.transferContent || (orderId ? `MOBILESTORE${orderId}` : 'MOBILESTORE'),
+    staticQrImageUrl: payment?.staticQrImageUrl || '/images/vietqr-bank.jpg',
+  };
+
+  const handleCopy = async (label, value) => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      setCopiedField(label);
+      setTimeout(() => setCopiedField(''), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-[#0b0f19] text-white flex items-center justify-center px-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#0b0f19] text-white flex items-center justify-center px-4 py-10 relative overflow-hidden">
       {/* Background glow effect */}
       <div
         className={`absolute inset-0 pointer-events-none ${
@@ -31,7 +62,7 @@ export default function PaymentResultPage() {
       />
 
       <div className="relative z-10 w-full max-w-md">
-        <div className="bg-[#111827] border border-gray-800 rounded-2xl p-8 text-center shadow-2xl">
+        <div className="bg-[#111827] border border-gray-800 rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
           {/* SUCCESS */}
           {isSuccess && (
             <>
@@ -47,7 +78,9 @@ export default function PaymentResultPage() {
               {orderId && (
                 <div className="bg-[#0d1117] rounded-xl p-4 mb-6 border border-gray-700">
                   <p className="text-sm text-gray-500 mb-1">Mã đơn hàng</p>
-                  <p className="text-lg font-bold text-cyan-400">{orderId}</p>
+                  <p className="text-lg font-bold text-cyan-400">
+                    ORD-{String(orderId).padStart(4, '0')}
+                  </p>
                 </div>
               )}
 
@@ -110,73 +143,119 @@ export default function PaymentResultPage() {
             </>
           )}
 
-          {/* PENDING */}
+          {/* PENDING / CHUYỂN KHOẢN VIETQR */}
           {isPending && (
             <>
-              <div className="flex justify-center mb-5">
-                <Clock size={72} className="text-yellow-400 animate-pulse" />
+              <div className="flex justify-center mb-4">
+                <Clock size={56} className="text-cyan-400 animate-pulse" />
               </div>
-              <h1 className="text-2xl font-bold text-white mb-2">Đang xử lý thanh toán...</h1>
-              <p className="text-gray-400 mb-6">
-                Chúng tôi đang xác nhận thanh toán của bạn. Vui lòng không đóng trang.
+              <h1 className="text-2xl font-bold text-white mb-2">
+                Quét mã QR để chuyển khoản
+              </h1>
+              <p className="text-gray-400 text-sm mb-5">
+                Đơn hàng đã được tạo. Vui lòng quét mã QR bên dưới để hoàn tất thanh toán.
               </p>
 
-              <div className="bg-yellow-500/5 border border-yellow-500/20 rounded-xl p-3 mb-6 text-sm text-yellow-400">
-                ⏳ Quá trình xác nhận có thể mất vài phút. Chúng tôi sẽ thông báo cho bạn sớm.
-              </div>
-
               {orderId && (
-                <div className="bg-[#0d1117] rounded-xl p-4 mb-6 border border-gray-700">
-                  <p className="text-sm text-gray-500 mb-1">Mã đơn hàng</p>
-                  <p className="text-lg font-bold text-cyan-400">{orderId}</p>
+                <div className="bg-[#0d1117] rounded-xl p-3 mb-4 border border-gray-700 flex items-center justify-between">
+                  <span className="text-xs text-gray-500">Mã đơn hàng</span>
+                  <span className="text-base font-bold text-cyan-400 font-mono">
+                    ORD-{String(orderId).padStart(4, '0')}
+                  </span>
                 </div>
               )}
 
-              {payment?.type === 'qr' && (
-                <div className="bg-[#0d1117] rounded-xl p-4 mb-6 border border-cyan-500/20 text-left">
-                  <p className="text-sm font-semibold text-cyan-400 mb-3">Thông tin chuyển khoản</p>
-                  {payment.qrImageUrl && (
-                    <div className="bg-white rounded-lg p-2 w-48 h-48 mx-auto mb-4">
-                      <img src={payment.qrImageUrl} alt="Mã QR thanh toán" className="w-full h-full object-contain" />
-                    </div>
-                  )}
-                  <dl className="space-y-2 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-500">Ngân hàng</dt>
-                      <dd className="text-white text-right">{payment.bankName}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-500">Số tài khoản</dt>
-                      <dd className="text-white text-right">{payment.bankAccount}</dd>
-                    </div>
-                    {payment.accountName && (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-gray-500">Chủ tài khoản</dt>
-                        <dd className="text-white text-right">{payment.accountName}</dd>
-                      </div>
-                    )}
+              <div className="bg-[#0d1117] rounded-xl p-4 mb-6 border border-cyan-500/30 text-left">
+                <p className="text-sm font-semibold text-cyan-400 mb-3 text-center">
+                  Thông tin chuyển khoản ngân hàng
+                </p>
+
+                <div className="bg-white rounded-xl p-1.5 w-60 mx-auto mb-4 shadow-lg overflow-hidden">
+                  <img
+                    src={qrInfo.staticQrImageUrl}
+                    alt="Mã QR VietinBank - PHAM VAN KHAI"
+                    className="w-full h-auto rounded-lg object-contain"
+                  />
+                </div>
+
+                <dl className="space-y-2.5 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-gray-500">Ngân hàng</dt>
+                    <dd className="text-white font-medium text-right">
+                      {qrInfo.bankName}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-gray-500">Chi nhánh</dt>
+                    <dd className="text-gray-300 text-xs text-right">
+                      {qrInfo.bankBranch}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between items-center gap-3">
+                    <dt className="text-gray-500">Số tài khoản</dt>
+                    <dd className="flex items-center gap-2 text-white font-mono font-bold">
+                      <span>{qrInfo.bankAccount}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('account', qrInfo.bankAccount)}
+                        className="text-cyan-400 hover:text-cyan-300"
+                        title="Sao chép STK"
+                      >
+                        {copiedField === 'account' ? <Check size={14} /> : <Copy size={14} />}
+                      </button>
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-gray-500">Chủ tài khoản</dt>
+                    <dd className="text-white font-semibold text-right">
+                      {qrInfo.accountName}
+                    </dd>
+                  </div>
+                  {qrInfo.amount && (
                     <div className="flex justify-between gap-3">
                       <dt className="text-gray-500">Số tiền</dt>
-                      <dd className="text-cyan-400 font-semibold text-right">{formatCurrency(Number(payment.amount))}</dd>
+                      <dd className="text-cyan-400 font-bold text-right">
+                        {formatCurrency(Number(qrInfo.amount))}
+                      </dd>
                     </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-500">Nội dung</dt>
-                      <dd className="text-white font-mono text-right">{payment.transferContent}</dd>
-                    </div>
-                  </dl>
-                  <p className="text-xs text-yellow-400 mt-4">
-                    Vui lòng chuyển khoản đúng số tiền và nội dung để hệ thống tự xác nhận.
-                  </p>
-                </div>
-              )}
+                  )}
+                  <div className="flex justify-between items-center gap-3 pt-1 border-t border-gray-800">
+                    <dt className="text-gray-500">Nội dung CK</dt>
+                    <dd className="flex items-center gap-2 text-yellow-300 font-mono font-bold">
+                      <span>{qrInfo.transferContent}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('content', qrInfo.transferContent)}
+                        className="text-cyan-400 hover:text-cyan-300"
+                        title="Sao chép nội dung"
+                      >
+                        {copiedField === 'content' ? <Check size={14} /> : <Copy size={14} />}
+                      </button>
+                    </dd>
+                  </div>
+                </dl>
 
-              <Link
-                to="/my-orders"
-                className="flex items-center justify-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-black font-bold py-3 rounded-xl transition-all"
-              >
-                <ShoppingBag size={18} />
-                Kiểm tra đơn hàng
-              </Link>
+                <p className="text-xs text-yellow-400 mt-4 text-center">
+                  ⚠️ Vui lòng nhập đúng nội dung chuyển khoản để hệ thống đối soát nhanh nhất.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <Link
+                  to="/my-orders"
+                  className="flex items-center justify-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-black font-bold py-3 rounded-xl transition-all"
+                >
+                  <ShoppingBag size={18} />
+                  Kiểm tra đơn hàng
+                </Link>
+                <Link
+                  to="/"
+                  className="flex items-center justify-center gap-2 border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white font-medium py-3 rounded-xl transition-all"
+                >
+                  <Home size={18} />
+                  Về trang chủ
+                </Link>
+              </div>
             </>
           )}
         </div>
@@ -184,8 +263,8 @@ export default function PaymentResultPage() {
         {/* Footer note */}
         <p className="text-center text-xs text-gray-600 mt-4">
           Cần hỗ trợ? Liên hệ{' '}
-          <a href="tel:1800xxxx" className="text-cyan-600 hover:underline">
-            1800-MOBILE
+          <a href="tel:18006868" className="text-cyan-600 hover:underline">
+            1800.6868
           </a>
         </p>
       </div>

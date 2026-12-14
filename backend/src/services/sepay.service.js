@@ -32,10 +32,10 @@ import AppError from '../utils/AppError.js';
 //  TẠO THÔNG TIN VietQR ĐỂ HIỂN THỊ CHO KHÁCH CHUYỂN KHOẢN
 // ═══════════════════════════════════════════════════════════════
 export const createSepayQRInfo = ({ orderId, amount }) => {
-  // 🔑 ĐIỀN VÀO ĐÂY — Lấy từ .env sau khi kết nối ngân hàng với SePay
-  const bankAccount   = process.env.SEPAY_BANK_ACCOUNT;
-  const bankName      = process.env.SEPAY_BANK_NAME;
-  const accountName   = process.env.SEPAY_ACCOUNT_NAME;
+  // Lấy từ .env (mặc định dùng tài khoản VietinBank đã cấu hình)
+  const bankAccount   = process.env.SEPAY_BANK_ACCOUNT || '105879669225';
+  const bankName      = process.env.SEPAY_BANK_NAME || 'VietinBank';
+  const accountName   = process.env.SEPAY_ACCOUNT_NAME || 'PHAM VAN KHAI';
   const templateCode  = process.env.SEPAY_TEMPLATE_CODE || 'compact2';
 
   if (!bankAccount || !bankName) {
@@ -49,14 +49,13 @@ export const createSepayQRInfo = ({ orderId, amount }) => {
   // Định dạng: https://img.vietqr.io/image/{bankId}-{accountNo}-{template}.png
   const bankIdMap = {
     'Vietcombank': 'VCB',
+    'VietinBank':  'ICB',
     'Techcombank': 'TCB',
     'MB Bank':     'MB',
     'ACB':         'ACB',
     'VPBank':      'VPB',
     'Agribank':    'AGRIBANK',
     'BIDV':        'BIDV',
-    // 🔑 ĐIỀN VÀO ĐÂY — Thêm các ngân hàng khác nếu cần
-    // Danh sách đầy đủ: https://api.vietqr.io/v2/banks
   };
 
   const bankId  = bankIdMap[bankName] || bankName.toUpperCase();
@@ -69,10 +68,12 @@ export const createSepayQRInfo = ({ orderId, amount }) => {
   return {
     bankAccount,
     bankName,
+    bankBranch: 'CN DONG HAI PHONG - PGD DO SON',
     accountName,
     amount,
     transferContent,
-    qrImageUrl,       // URL ảnh QR để hiển thị lên Frontend
+    staticQrImageUrl: '/images/vietqr-bank.jpg',
+    qrImageUrl,       // URL ảnh QR động theo số tiền
     expiresInMinutes: 15,  // QR hết hạn sau 15 phút
   };
 };

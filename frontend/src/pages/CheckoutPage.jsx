@@ -276,13 +276,44 @@ export default function CheckoutPage() {
 
                 {/* SEPAY QR Block */}
                 {paymentMethod === 'sepay' && (
-                  <div className="mt-4 p-4 bg-[#0d1117] rounded-xl border border-cyan-500/30">
-                    <p className="text-cyan-400 font-semibold flex items-center gap-2">
-                      <QrCode size={16} /> Mã QR sẽ được tạo sau khi xác nhận đơn hàng
+                  <div className="mt-4 p-5 bg-[#0d1117] rounded-xl border border-cyan-500/30 space-y-4">
+                    <p className="text-cyan-400 font-semibold flex items-center gap-2 text-sm">
+                      <QrCode size={16} /> Thông tin chuyển khoản VietQR (VietinBank)
                     </p>
-                    <p className="text-sm text-gray-400 mt-2">
-                      Thông tin tài khoản và nội dung chuyển khoản sẽ hiển thị ở bước tiếp theo.
-                    </p>
+                    <div className="flex flex-col sm:flex-row items-center gap-5">
+                      <div className="w-44 rounded-xl overflow-hidden bg-white p-1.5 border border-gray-700 shrink-0 shadow-lg">
+                        <img
+                          src="/images/vietqr-bank.jpg"
+                          alt="Mã QR chuyển khoản VietinBank - PHAM VAN KHAI"
+                          className="w-full h-auto rounded-lg object-contain"
+                        />
+                      </div>
+                      <div className="flex-1 space-y-2 text-sm w-full">
+                        <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
+                          <span className="text-gray-400">Ngân hàng</span>
+                          <span className="text-white font-semibold text-right">VietinBank</span>
+                        </div>
+                        <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
+                          <span className="text-gray-400">Chi nhánh</span>
+                          <span className="text-gray-300 text-xs text-right">CN ĐÔNG HẢI PHÒNG - PGD ĐỒ SƠN</span>
+                        </div>
+                        <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
+                          <span className="text-gray-400">Chủ tài khoản</span>
+                          <span className="text-white font-semibold text-right">PHAM VAN KHAI</span>
+                        </div>
+                        <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
+                          <span className="text-gray-400">Số tài khoản</span>
+                          <span className="text-cyan-400 font-mono font-bold text-right">105879669225</span>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-gray-400">Số tiền</span>
+                          <span className="text-emerald-400 font-bold text-right">{formatCurrency(total)}</span>
+                        </div>
+                        <p className="text-xs text-yellow-400/90 pt-1">
+                          Nhấn &quot;ĐẶT HÀNG&quot; để nhận mã đơn hàng và nội dung chuyển khoản định danh.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
