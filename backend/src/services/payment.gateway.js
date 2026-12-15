@@ -53,19 +53,37 @@ export const initiatePayment = async ({ req, order, paymentMethod }) => {
 
     // ── MOMO ──────────────────────────────────────────────────
     case 'momo': {
-      // 🔑 ĐIỀN VÀO ĐÂY (trong .env):
-      //    MOMO_PARTNER_CODE, MOMO_ACCESS_KEY, MOMO_SECRET_KEY,
-      //    MOMO_ENDPOINT, MOMO_RETURN_URL, MOMO_NOTIFY_URL
-      const result = await createMoMoPayment({
-        orderId,
-        amount:    totalAmount,
-        orderInfo: `Thanh toan don hang #${orderId} MobileStore`,
-      });
+      // Nếu đã cấu hình MoMo Business API -> dùng cổng redirect tự động
+      if (
+        process.env.MOMO_PARTNER_CODE &&
+        process.env.MOMO_ACCESS_KEY &&
+        process.env.MOMO_SECRET_KEY
+      ) {
+        const result = await createMoMoPayment({
+          orderId,
+          amount:    totalAmount,
+          orderInfo: `Thanh toan don hang #${orderId} MobileStore`,
+        });
+        return {
+          type:       'redirect',
+          paymentUrl: result.payUrl,
+          qrCodeUrl:  result.qrCodeUrl,
+          deeplink:   result.deeplink,
+        };
+      }
+
+      // Chế độ QR MoMo cá nhân (hiển thị ảnh QR MoMo của shop)
       return {
-        type:       'redirect',
-        paymentUrl: result.payUrl,
-        qrCodeUrl:  result.qrCodeUrl,
-        deeplink:   result.deeplink,
+        type:             'qr',
+        gateway:          'momo',
+        bankName:         'Ví điện tử MoMo',
+        bankBranch:       'Quét mã QR MoMo / VietQR Napas 247',
+        bankAccount:      process.env.MOMO_PHONE || '*******507',
+        accountName:      process.env.MOMO_ACCOUNT_NAME || 'PHAM VAN KHAI',
+        amount:           totalAmount,
+        transferContent:  `MOBILESTORE${orderId}`,
+        staticQrImageUrl: '/images/momo-qr.jpg',
+        expiresInMinutes: 15,
       };
     }
 
@@ -75,7 +93,7 @@ export const initiatePayment = async ({ req, order, paymentMethod }) => {
       //    SEPAY_BANK_ACCOUNT, SEPAY_BANK_NAME, SEPAY_ACCOUNT_NAME,
       //    SEPAY_WEBHOOK_TOKEN, SEPAY_TEMPLATE_CODE
       const qrInfo = createSepayQRInfo({ orderId, amount: totalAmount });
-      return { type: 'qr', ...qrInfo };
+      return { type: 'qr', gateway: 'sepay', ...qrInfo };
     }
 
     default:

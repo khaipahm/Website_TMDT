@@ -158,7 +158,8 @@ export default function CheckoutPage() {
         return;
       }
       if (payment?.type === 'qr') {
-        navigate(`/payment-result?status=pending&orderId=${order.id}`, {
+        const methodParam = payment.gateway || paymentMethod;
+        navigate(`/payment-result?status=pending&orderId=${order.id}&method=${methodParam}`, {
           state: { payment },
         });
         return;
@@ -378,48 +379,77 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
-                {/* SEPAY QR Block */}
-                {paymentMethod === 'sepay' && (
-                  <div className="mt-4 p-5 bg-[#0d1117] rounded-xl border border-cyan-500/30 space-y-4">
-                    <p className="text-cyan-400 font-semibold flex items-center gap-2 text-sm">
-                      <QrCode size={16} /> Thông tin chuyển khoản VietQR (VietinBank)
-                    </p>
-                    <div className="flex flex-col sm:flex-row items-center gap-5">
-                      <div className="w-44 rounded-xl overflow-hidden bg-white p-1.5 border border-gray-700 shrink-0 shadow-lg">
-                        <img
-                          src="/images/vietqr-bank.jpg"
-                          alt="Mã QR chuyển khoản VietinBank - PHAM VAN KHAI"
-                          className="w-full h-auto rounded-lg object-contain"
-                        />
-                      </div>
-                      <div className="flex-1 space-y-2 text-sm w-full">
-                        <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
-                          <span className="text-gray-400">Ngân hàng</span>
-                          <span className="text-white font-semibold text-right">VietinBank</span>
+                {/* QR Preview Block (VietQR VietinBank & MoMo) */}
+                {(paymentMethod === 'sepay' || paymentMethod === 'momo') && (() => {
+                  const isMomo = paymentMethod === 'momo';
+                  const preview = isMomo
+                    ? {
+                        title: 'Thông tin thanh toán qua Ví MoMo',
+                        borderCls: 'border-pink-500/40',
+                        titleCls: 'text-pink-400',
+                        qrSrc: '/images/momo-qr.jpg',
+                        qrAlt: 'Mã QR Ví MoMo - PHAM VAN KHAI',
+                        channelLabel: 'Ví / Cổng',
+                        channelValue: 'Ví điện tử MoMo (VietQR Napas 247)',
+                        subLabel: 'Số điện thoại',
+                        subValue: '*******507',
+                        accountName: 'PHAM VAN KHAI',
+                      }
+                    : {
+                        title: 'Thông tin chuyển khoản VietQR (VietinBank)',
+                        borderCls: 'border-cyan-500/30',
+                        titleCls: 'text-cyan-400',
+                        qrSrc: '/images/vietqr-bank.jpg',
+                        qrAlt: 'Mã QR chuyển khoản VietinBank - PHAM VAN KHAI',
+                        channelLabel: 'Ngân hàng',
+                        channelValue: 'VietinBank — CN ĐÔNG HẢI PHÒNG - PGD ĐỒ SƠN',
+                        subLabel: 'Số tài khoản',
+                        subValue: '105879669225',
+                        accountName: 'PHAM VAN KHAI',
+                      };
+
+                  return (
+                    <div className={`mt-4 p-5 bg-[#0d1117] rounded-xl border ${preview.borderCls} space-y-4`}>
+                      <p className={`${preview.titleCls} font-semibold flex items-center gap-2 text-sm`}>
+                        <QrCode size={16} /> {preview.title}
+                      </p>
+                      <div className="flex flex-col sm:flex-row items-center gap-5">
+                        <div className="w-44 rounded-xl overflow-hidden bg-white p-1.5 border border-gray-700 shrink-0 shadow-lg">
+                          <img
+                            src={preview.qrSrc}
+                            alt={preview.qrAlt}
+                            className="w-full h-auto rounded-lg object-contain"
+                          />
                         </div>
-                        <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
-                          <span className="text-gray-400">Chi nhánh</span>
-                          <span className="text-gray-300 text-xs text-right">CN ĐÔNG HẢI PHÒNG - PGD ĐỒ SƠN</span>
+                        <div className="flex-1 space-y-2 text-sm w-full">
+                          <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
+                            <span className="text-gray-400">{preview.channelLabel}</span>
+                            <span className="text-white font-semibold text-right">{preview.channelValue}</span>
+                          </div>
+                          <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
+                            <span className="text-gray-400">Chủ tài khoản</span>
+                            <span className="text-white font-semibold text-right">{preview.accountName}</span>
+                          </div>
+                          <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
+                            <span className="text-gray-400">{preview.subLabel}</span>
+                            <span className={`${preview.titleCls} font-mono font-bold text-right`}>
+                              {preview.subValue}
+                            </span>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-gray-400">Số tiền</span>
+                            <span className="text-emerald-400 font-bold text-right">
+                              {formatCurrency(total)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-yellow-400/90 pt-1">
+                            Nhấn &quot;ĐẶT HÀNG&quot; để nhận mã đơn hàng và nội dung chuyển khoản định danh.
+                          </p>
                         </div>
-                        <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
-                          <span className="text-gray-400">Chủ tài khoản</span>
-                          <span className="text-white font-semibold text-right">PHAM VAN KHAI</span>
-                        </div>
-                        <div className="flex justify-between gap-2 border-b border-gray-800 pb-1.5">
-                          <span className="text-gray-400">Số tài khoản</span>
-                          <span className="text-cyan-400 font-mono font-bold text-right">105879669225</span>
-                        </div>
-                        <div className="flex justify-between gap-2">
-                          <span className="text-gray-400">Số tiền</span>
-                          <span className="text-emerald-400 font-bold text-right">{formatCurrency(total)}</span>
-                        </div>
-                        <p className="text-xs text-yellow-400/90 pt-1">
-                          Nhấn &quot;ĐẶT HÀNG&quot; để nhận mã đơn hàng và nội dung chuyển khoản định danh.
-                        </p>
                       </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
 
               {/* Security note */}

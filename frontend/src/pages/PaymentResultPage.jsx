@@ -18,6 +18,7 @@ export default function PaymentResultPage() {
   const payment = location.state?.payment;
   const status = searchParams.get('status'); // 'success' | 'failed' | 'pending'
   const orderId = searchParams.get('orderId');
+  const method = searchParams.get('method') || payment?.gateway || 'sepay';
   const vnpCode = searchParams.get('vnp_ResponseCode');
 
   const [copiedField, setCopiedField] = useState('');
@@ -26,17 +27,41 @@ export default function PaymentResultPage() {
   const isSuccess = status === 'success' || vnpCode === '00';
   const isFailed = status === 'failed' || (vnpCode && vnpCode !== '00');
   const isPending = !isSuccess && !isFailed;
+  const isMomo = method === 'momo';
 
-  const qrInfo = {
-    bankName: payment?.bankName || 'VietinBank',
-    bankBranch: payment?.bankBranch || 'CN DONG HAI PHONG - PGD DO SON',
-    bankAccount: payment?.bankAccount || '105879669225',
-    accountName: payment?.accountName || 'PHAM VAN KHAI',
-    amount: payment?.amount,
-    transferContent:
-      payment?.transferContent || (orderId ? `MOBILESTORE${orderId}` : 'MOBILESTORE'),
-    staticQrImageUrl: payment?.staticQrImageUrl || '/images/vietqr-bank.jpg',
-  };
+  const qrInfo = isMomo
+    ? {
+        title: 'Thông tin thanh toán Ví MoMo',
+        bankLabel: 'Ví điện tử',
+        bankName: payment?.bankName || 'Ví điện tử MoMo',
+        branchLabel: 'Hình thức',
+        bankBranch: payment?.bankBranch || 'Quét mã QR MoMo / VietQR Napas 247',
+        accountLabel: 'Số ví MoMo',
+        bankAccount: payment?.bankAccount || '*******507',
+        accountName: payment?.accountName || 'PHAM VAN KHAI',
+        amount: payment?.amount,
+        transferContent:
+          payment?.transferContent || (orderId ? `MOBILESTORE${orderId}` : 'MOBILESTORE'),
+        staticQrImageUrl: payment?.staticQrImageUrl || '/images/momo-qr.jpg',
+        accentCls: 'text-pink-400',
+        borderCls: 'border-pink-500/30',
+      }
+    : {
+        title: 'Thông tin chuyển khoản ngân hàng',
+        bankLabel: 'Ngân hàng',
+        bankName: payment?.bankName || 'VietinBank',
+        branchLabel: 'Chi nhánh',
+        bankBranch: payment?.bankBranch || 'CN DONG HAI PHONG - PGD DO SON',
+        accountLabel: 'Số tài khoản',
+        bankAccount: payment?.bankAccount || '105879669225',
+        accountName: payment?.accountName || 'PHAM VAN KHAI',
+        amount: payment?.amount,
+        transferContent:
+          payment?.transferContent || (orderId ? `MOBILESTORE${orderId}` : 'MOBILESTORE'),
+        staticQrImageUrl: payment?.staticQrImageUrl || '/images/vietqr-bank.jpg',
+        accentCls: 'text-cyan-400',
+        borderCls: 'border-cyan-500/30',
+      };
 
   const handleCopy = async (label, value) => {
     try {
@@ -165,41 +190,41 @@ export default function PaymentResultPage() {
                 </div>
               )}
 
-              <div className="bg-[#0d1117] rounded-xl p-4 mb-6 border border-cyan-500/30 text-left">
-                <p className="text-sm font-semibold text-cyan-400 mb-3 text-center">
-                  Thông tin chuyển khoản ngân hàng
+              <div className={`bg-[#0d1117] rounded-xl p-4 mb-6 border ${qrInfo.borderCls} text-left`}>
+                <p className={`text-sm font-semibold ${qrInfo.accentCls} mb-3 text-center`}>
+                  {qrInfo.title}
                 </p>
 
                 <div className="bg-white rounded-xl p-1.5 w-60 mx-auto mb-4 shadow-lg overflow-hidden">
                   <img
                     src={qrInfo.staticQrImageUrl}
-                    alt="Mã QR VietinBank - PHAM VAN KHAI"
+                    alt={`Mã QR ${qrInfo.bankName} - ${qrInfo.accountName}`}
                     className="w-full h-auto rounded-lg object-contain"
                   />
                 </div>
 
                 <dl className="space-y-2.5 text-sm">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-gray-500">Ngân hàng</dt>
+                    <dt className="text-gray-500">{qrInfo.bankLabel}</dt>
                     <dd className="text-white font-medium text-right">
                       {qrInfo.bankName}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-gray-500">Chi nhánh</dt>
+                    <dt className="text-gray-500">{qrInfo.branchLabel}</dt>
                     <dd className="text-gray-300 text-xs text-right">
                       {qrInfo.bankBranch}
                     </dd>
                   </div>
                   <div className="flex justify-between items-center gap-3">
-                    <dt className="text-gray-500">Số tài khoản</dt>
+                    <dt className="text-gray-500">{qrInfo.accountLabel}</dt>
                     <dd className="flex items-center gap-2 text-white font-mono font-bold">
                       <span>{qrInfo.bankAccount}</span>
                       <button
                         type="button"
                         onClick={() => handleCopy('account', qrInfo.bankAccount)}
                         className="text-cyan-400 hover:text-cyan-300"
-                        title="Sao chép STK"
+                        title="Sao chép"
                       >
                         {copiedField === 'account' ? <Check size={14} /> : <Copy size={14} />}
                       </button>
