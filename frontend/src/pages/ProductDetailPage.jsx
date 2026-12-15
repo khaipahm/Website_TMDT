@@ -528,7 +528,7 @@ export default function ProductDetailPage() {
             )}
 
             {activeTab === 'description' && (
-              <p className="text-gray-300 leading-relaxed max-w-3xl">
+              <p className="text-gray-300 leading-relaxed max-w-3xl whitespace-pre-line">
                 {product.description || 'Chưa có mô tả chi tiết.'}
               </p>
             )}
