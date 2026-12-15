@@ -8,6 +8,7 @@ import { useCartStore } from '../store/useCartStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { formatCurrency } from '../utils/formatCurrency';
 import { createOrderApi } from '../api/order.api';
+import { getProvincesApi, getWardsByProvinceApi } from '../api/location.api';
 
 const PAYMENT_METHODS = [
   {
@@ -56,6 +57,14 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Địa giới hành chính v2 (34 Tỉnh/Thành -> Phường/Xã sau sáp nhập 07/2025)
+  const [provinces, setProvinces] = useState([]);
+  const [wards, setWards] = useState([]);
+  const [selectedProvinceCode, setSelectedProvinceCode] = useState('');
+  const [loadingProvinces, setLoadingProvinces] = useState(true);
+  const [loadingWards, setLoadingWards] = useState(false);
+  const [locationFallback, setLocationFallback] = useState(false);
+
   // Prefill user name/phone if user hydrates after mount
   useEffect(() => {
     if (user) {
@@ -66,6 +75,54 @@ export default function CheckoutPage() {
       }));
     }
   }, [user]);
+
+  // Tải danh sách 34 Tỉnh/Thành phố (v2)
+  useEffect(() => {
+    let mounted = true;
+    getProvincesApi()
+      .then((res) => {
+        if (!mounted) return;
+        const list = res.data?.data?.provinces || [];
+        setProvinces(list);
+        if (list.length === 0) setLocationFallback(true);
+      })
+      .catch(() => {
+        if (mounted) setLocationFallback(true);
+      })
+      .finally(() => {
+        if (mounted) setLoadingProvinces(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleProvinceChange = async (e) => {
+    const code = e.target.value;
+    setSelectedProvinceCode(code);
+    const selected = provinces.find((p) => String(p.code) === String(code));
+    setForm((prev) => ({
+      ...prev,
+      city: selected ? selected.name : '',
+      district: '',
+    }));
+    setWards([]);
+
+    if (!code) return;
+    setLoadingWards(true);
+    try {
+      const res = await getWardsByProvinceApi(code);
+      setWards(res.data?.data?.wards || []);
+    } catch {
+      setWards([]);
+    } finally {
+      setLoadingWards(false);
+    }
+  };
+
+  const handleWardChange = (e) => {
+    setForm((prev) => ({ ...prev, district: e.target.value }));
+  };
 
   // Redirect if cart is empty
   useEffect(() => {
@@ -207,36 +264,83 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="district" className="block text-sm text-gray-400 mb-1">
-                        Quận/Phường <span className="text-red-400">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        id="district"
-                        name="district"
-                        value={form.district}
-                        onChange={handleChange}
-                        required
-                        placeholder="Quận 7"
-                        className={inputClass}
-                      />
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="city" className="block text-sm text-gray-400 mb-1">
-                        Thành phố <span className="text-red-400">*</span>
+                        Tỉnh / Thành phố <span className="text-red-400">*</span>
                       </label>
-                      <input
-                        type="text"
-                        id="city"
-                        name="city"
-                        value={form.city}
-                        onChange={handleChange}
-                        required
-                        placeholder="TP. Hồ Chí Minh"
-                        className={inputClass}
-                      />
+                      {locationFallback ? (
+                        <input
+                          type="text"
+                          id="city"
+                          name="city"
+                          value={form.city}
+                          onChange={handleChange}
+                          required
+                          placeholder="Thành phố Hà Nội"
+                          className={inputClass}
+                        />
+                      ) : (
+                        <select
+                          id="city"
+                          value={selectedProvinceCode}
+                          onChange={handleProvinceChange}
+                          required
+                          disabled={loadingProvinces}
+                          className={inputClass}
+                        >
+                          <option value="">
+                            {loadingProvinces
+                              ? 'Đang tải Tỉnh/Thành phố...'
+                              : '-- Chọn Tỉnh / Thành phố --'}
+                          </option>
+                          {provinces.map((p) => (
+                            <option key={p.code} value={p.code}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+
+                    <div>
+                      <label htmlFor="district" className="block text-sm text-gray-400 mb-1">
+                        Phường / Xã <span className="text-red-400">*</span>
+                      </label>
+                      {locationFallback ? (
+                        <input
+                          type="text"
+                          id="district"
+                          name="district"
+                          value={form.district}
+                          onChange={handleChange}
+                          required
+                          placeholder="Phường Ba Đình"
+                          className={inputClass}
+                        />
+                      ) : (
+                        <select
+                          id="district"
+                          value={form.district}
+                          onChange={handleWardChange}
+                          required
+                          disabled={!selectedProvinceCode || loadingWards}
+                          className={`${inputClass} disabled:opacity-50`}
+                        >
+                          <option value="">
+                            {!selectedProvinceCode
+                              ? 'Chọn Tỉnh/Thành trước'
+                              : loadingWards
+                              ? 'Đang tải Phường/Xã...'
+                              : '-- Chọn Phường / Xã --'}
+                          </option>
+                          {wards.map((w) => (
+                            <option key={w.code} value={w.name}>
+                              {w.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   </div>
                 </div>
