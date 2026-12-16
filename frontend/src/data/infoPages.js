@@ -110,8 +110,8 @@ export const INFO_GROUPS = [
           {
             heading: '2. Cam kết bảo mật thanh toán',
             points: [
-              'Mọi giao dịch thanh toán trực tuyến qua VNPay, MoMo hoặc VietQR (SePay) được thực hiện trực tiếp qua cổng thanh toán được cấp phép, MobileStore không lưu trữ thông tin thẻ ngân hàng hay mã PIN của quý khách.',
-              'Mọi webhook callback đều được xác thực chữ ký điện tử (HMAC SHA512 / Bearer Token) trước khi cập nhật trạng thái đơn hàng.',
+              'Mọi giao dịch thanh toán trực tuyến qua MoMo hoặc VietQR (Napas 247 / SePay) được thực hiện trực tiếp qua kênh ngân hàng & ví điện tử được cấp phép, MobileStore không lưu trữ thông tin thẻ ngân hàng hay mã PIN của quý khách.',
+              'Mọi webhook callback đều được xác thực chữ ký điện tử (HMAC SHA256 / Bearer Token) trước khi cập nhật trạng thái đơn hàng.',
             ],
           },
           {
@@ -137,16 +137,16 @@ export const INFO_GROUPS = [
             ],
           },
           {
-            heading: '2. Thanh toán trực tuyến qua VNPay & Ví MoMo',
+            heading: '2. Thanh toán qua Ví MoMo',
             points: [
-              'Hỗ trợ thẻ ATM nội địa, thẻ quốc tế VISA / Mastercard / JCB và quét mã VNPay-QR / Ví MoMo.',
-              'Giao dịch được mã hóa bảo mật và tự động xác nhận trạng thái Đã thanh toán ngay sau khi hoàn tất.',
+              'Hỗ trợ quét mã QR Ví MoMo / VietQR Napas 247 nhanh chóng ngay tại bước thanh toán.',
+              'Giao dịch được mã hóa bảo mật và đối soát nhanh chóng theo mã đơn hàng.',
             ],
           },
           {
-            heading: '3. Chuyển khoản ngân hàng tự động qua VietQR (SePay)',
+            heading: '3. Chuyển khoản ngân hàng qua VietQR (VietinBank / SePay)',
             points: [
-              'Hệ thống hiển thị mã QR kèm số tài khoản, số tiền và nội dung chuyển khoản định danh theo mã đơn hàng.',
+              'Hệ thống hiển thị mã QR VietinBank kèm số tài khoản, số tiền và nội dung chuyển khoản định danh theo mã đơn hàng.',
               'Quý khách vui lòng giữ nguyên nội dung chuyển khoản để hệ thống tự động đối soát và xác nhận đơn trong 5 – 30 giây.',
             ],
           },
@@ -181,7 +181,7 @@ export const INFO_GROUPS = [
             heading: 'Bước 3: Nhập địa chỉ & Chọn phương thức thanh toán',
             points: [
               'Đăng nhập tài khoản MobileStore để đồng bộ giỏ hàng và lưu lịch sử đơn.',
-              'Điền đầy đủ thông tin người nhận (Họ tên, SĐT, Đường, Quận/Huyện, Tỉnh/Thành phố) và chọn COD, VNPay, MoMo hoặc VietQR.',
+              'Điền đầy đủ thông tin người nhận (Họ tên, SĐT, Địa chỉ, Tỉnh/Thành phố, Phường/Xã) và chọn COD, MoMo hoặc Chuyển khoản VietQR.',
             ],
           },
           {
@@ -201,7 +201,7 @@ export const INFO_GROUPS = [
           {
             heading: '1. Trả góp 0% qua thẻ tín dụng (Visa / Mastercard / JCB)',
             points: [
-              'Áp dụng cho đơn hàng từ 3.000.000₫ trở lên khi thanh toán qua cổng VNPay liên kết hơn 25 ngân hàng lớn tại Việt Nam.',
+              'Áp dụng cho đơn hàng từ 3.000.000₫ trở lên hỗ trợ liên kết hơn 25 ngân hàng lớn tại Việt Nam.',
               'Kỳ hạn linh hoạt 3, 6, 9 hoặc 12 tháng. Không cần chứng minh thu nhập, duyệt giao dịch tức thì trong 1 phút.',
             ],
           },

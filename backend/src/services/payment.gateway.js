@@ -2,7 +2,7 @@
  * ════════════════════════════════════════════════════════════════
  *  PAYMENT GATEWAY  —  Bộ điều phối cổng thanh toán (Strategy Pattern)
  *
- *  Mỗi phương thức thanh toán là 1 module độc lập (vnpay/momo/sepay).
+ *  Mỗi phương thức thanh toán là 1 module độc lập (momo/sepay).
  *  File này đóng vai trò "Router" — nhận vào `paymentMethod` và
  *  gọi đúng service tương ứng, trả về cùng 1 cấu trúc kết quả chuẩn.
  *
@@ -10,7 +10,6 @@
  * ════════════════════════════════════════════════════════════════
  */
 
-import { createVNPayUrl, verifyVNPaySignature, parseVNPayResult }     from './vnpay.service.js';
 import { createMoMoPayment, verifyMoMoSignature, parseMoMoResult }    from './momo.service.js';
 import { createSepayQRInfo, verifySepayWebhook, parseSepayWebhook }   from './sepay.service.js';
 import prisma    from '../config/db.js';
@@ -22,12 +21,11 @@ import AppError  from '../utils/AppError.js';
 /**
  * @returns {Object}
  *   - COD:    { type: 'cod' }
- *   - VNPay:  { type: 'redirect', paymentUrl }
- *   - MoMo:   { type: 'redirect', paymentUrl, qrCodeUrl, deeplink }
+ *   - MoMo:   { type: 'redirect' | 'qr', ... }
  *   - SePay:  { type: 'qr', bankAccount, bankName, accountName,
  *                            amount, transferContent, qrImageUrl, expiresInMinutes }
  */
-export const initiatePayment = async ({ req, order, paymentMethod }) => {
+export const initiatePayment = async ({ order, paymentMethod }) => {
   const { id: orderId, totalAmount } = order;
 
   switch (paymentMethod) {
@@ -36,19 +34,6 @@ export const initiatePayment = async ({ req, order, paymentMethod }) => {
     case 'cod': {
       // Không cần làm gì thêm — Đơn ở trạng thái PENDING, Admin xác nhận thủ công
       return { type: 'cod' };
-    }
-
-    // ── VNPAY ─────────────────────────────────────────────────
-    case 'vnpay': {
-      // 🔑 ĐIỀN VÀO ĐÂY (trong .env):
-      //    VNP_TMN_CODE, VNP_HASH_SECRET, VNP_URL, VNP_RETURN_URL
-      const paymentUrl = createVNPayUrl({
-        req,
-        orderId,
-        amount:    totalAmount,
-        orderInfo: `Thanh toan don hang #${orderId} MobileStore`,
-      });
-      return { type: 'redirect', paymentUrl };
     }
 
     // ── MOMO ──────────────────────────────────────────────────
@@ -108,7 +93,7 @@ export const initiatePayment = async ({ req, order, paymentMethod }) => {
  * Hàm duy nhất xử lý webhook từ tất cả cổng.
  * Controller sẽ gọi hàm này, truyền vào `gateway` để phân loại.
  *
- * @param {string} gateway   - 'vnpay' | 'momo' | 'sepay'
+ * @param {string} gateway   - 'momo' | 'sepay'
  * @param {Object} req       - Express Request object
  * @returns {{ isSuccess, orderId, transactionId, amount }}
  */
@@ -116,18 +101,6 @@ export const handlePaymentWebhook = async ({ gateway, req }) => {
   let parsed;
 
   switch (gateway) {
-
-    // ── VNPay IPN ────────────────────────────────────────────
-    case 'vnpay': {
-      const params = req.query; // VNPay gửi qua query string
-
-      // 🔑 ĐIỀN VÀO ĐÂY — VNP_HASH_SECRET trong .env
-      const isValid = verifyVNPaySignature({ ...params });
-      if (!isValid) throw new AppError('Chữ ký VNPay không hợp lệ', 400);
-
-      parsed = parseVNPayResult(params);
-      break;
-    }
 
     // ── MoMo IPN ─────────────────────────────────────────────
     case 'momo': {

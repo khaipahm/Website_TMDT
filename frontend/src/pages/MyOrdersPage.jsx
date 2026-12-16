@@ -82,7 +82,6 @@ function formatTime(iso) {
 
 const PAYMENT_LABEL = {
   cod: 'COD (Thanh toán khi nhận hàng)',
-  vnpay: 'VNPay',
   momo: 'Ví MoMo',
   sepay: 'Chuyển khoản VietQR',
 };

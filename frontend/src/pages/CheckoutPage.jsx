@@ -19,13 +19,6 @@ const PAYMENT_METHODS = [
     color: 'text-gray-300',
   },
   {
-    id: 'vnpay',
-    label: 'Thanh toán qua VNPay',
-    sub: 'ATM/Visa/QR',
-    icon: <CreditCard size={22} />,
-    color: 'text-green-400',
-  },
-  {
     id: 'momo',
     label: 'Thanh toán qua MoMo',
     sub: 'Ví MoMo',
@@ -354,7 +347,7 @@ export default function CheckoutPage() {
                   Phương thức thanh toán
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {PAYMENT_METHODS.map((method) => (
                     <button
                       key={method.id}

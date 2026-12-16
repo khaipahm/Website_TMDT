@@ -148,7 +148,7 @@ export default function Footer() {
               PHƯƠNG THỨC THANH TOÁN
             </h4>
             <div className="grid grid-cols-3 gap-2">
-              {['VISA', 'Mastercard', 'VNPay', 'MoMo', 'ZaloPay', 'COD'].map((method, idx) => (
+              {['VietQR', 'MoMo', 'COD', 'VISA', 'Mastercard', 'Napas 247'].map((method, idx) => (
                 <div key={idx} className="bg-gray-800 border border-gray-700 rounded-lg p-2 text-center text-[10px] font-bold text-gray-300">
                   {method}
                 </div>

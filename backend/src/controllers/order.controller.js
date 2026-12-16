@@ -18,8 +18,7 @@ export const createOrder = asyncHandler(async (req, res) => {
    * paymentInfo sẽ có dạng:
    *
    *  COD:    { type: 'cod' }
-   *  VNPay:  { type: 'redirect', paymentUrl: 'https://sandbox.vnpayment.vn/...' }
-   *  MoMo:   { type: 'redirect', paymentUrl, qrCodeUrl, deeplink }
+   *  MoMo:   { type: 'redirect' | 'qr', ... }
    *  SePay:  { type: 'qr', bankAccount, bankName, accountName,
    *                         amount, transferContent, qrImageUrl, expiresInMinutes }
    *
@@ -42,21 +41,6 @@ export const createOrder = asyncHandler(async (req, res) => {
       payment: paymentInfo,   // Frontend dùng object này để điều hướng hoặc hiển thị QR
     },
   });
-});
-
-// ══════════════════════════════════════════════════════════════
-//  WEBHOOK — VNPay IPN (Callback server-to-server)
-//  Endpoint: POST /api/orders/webhook/vnpay
-// ══════════════════════════════════════════════════════════════
-export const webhookVNPay = asyncHandler(async (req, res) => {
-  // 🔑 VNPay gửi kết quả qua query string (req.query), không phải req.body
-  const result = await handlePaymentWebhook({ gateway: 'vnpay', req });
-
-  // VNPay yêu cầu phải phản hồi đúng định dạng này
-  if (result.isSuccess) {
-    return res.json({ RspCode: '00', Message: 'Confirm Success' });
-  }
-  return res.json({ RspCode: '01', Message: 'Payment Failed' });
 });
 
 // ══════════════════════════════════════════════════════════════

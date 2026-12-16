@@ -5,7 +5,6 @@ import {
   getOrderDetail,
   getAllOrders,
   updateOrderStatus,
-  webhookVNPay,
   webhookMoMo,
   webhookSePay,
 } from '../controllers/order.controller.js';
@@ -17,12 +16,8 @@ const router = express.Router();
 // ══════════════════════════════════════════════════════════════
 //  WEBHOOK ENDPOINTS — Public (Cổng thanh toán gọi về)
 //  ⚠️  Phải đặt TRƯỚC middleware authenticate
-//  ⚠️  Khi deploy, thêm IP whitelist của VNPay/MoMo/SePay ở đây
+//  ⚠️  Khi deploy, thêm IP whitelist của MoMo/SePay ở đây
 // ══════════════════════════════════════════════════════════════
-// 🔑 VNPay gửi kết quả qua GET query string (IPN dùng POST theo cấu hình)
-router.post('/webhook/vnpay',  webhookVNPay);
-router.get('/webhook/vnpay',   webhookVNPay);   // VNPay Return URL (khách quay lại)
-
 // 🔑 MoMo IPN luôn dùng POST
 router.post('/webhook/momo',   webhookMoMo);
 

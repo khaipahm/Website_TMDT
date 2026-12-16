@@ -19,13 +19,12 @@ export default function PaymentResultPage() {
   const status = searchParams.get('status'); // 'success' | 'failed' | 'pending'
   const orderId = searchParams.get('orderId');
   const method = searchParams.get('method') || payment?.gateway || 'sepay';
-  const vnpCode = searchParams.get('vnp_ResponseCode');
 
   const [copiedField, setCopiedField] = useState('');
 
   // Determine final status
-  const isSuccess = status === 'success' || vnpCode === '00';
-  const isFailed = status === 'failed' || (vnpCode && vnpCode !== '00');
+  const isSuccess = status === 'success';
+  const isFailed = status === 'failed';
   const isPending = !isSuccess && !isFailed;
   const isMomo = method === 'momo';
 
@@ -142,12 +141,6 @@ export default function PaymentResultPage() {
               <p className="text-gray-400 mb-6">
                 Giao dịch không thành công. Vui lòng thử lại hoặc chọn phương thức khác.
               </p>
-
-              {vnpCode && (
-                <div className="bg-[#0d1117] rounded-xl p-3 mb-6 border border-red-500/20 text-sm text-gray-500">
-                  Mã lỗi: <span className="text-red-400 font-mono">{vnpCode}</span>
-                </div>
-              )}
 
               <div className="flex flex-col gap-3">
                 <Link
