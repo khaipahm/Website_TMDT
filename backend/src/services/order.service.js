@@ -60,7 +60,8 @@ export const createOrderService = async (userId, { addressId, shippingAddress, i
       priceSnapshot: variant.price,
     });
   }
-  const shippingFee = totalAmount >= 500000 ? 0 : 30000;
+  const isTestOnly = variants.length > 0 && variants.every((v) => v.sku === 'TEST-2000-01');
+  const shippingFee = isTestOnly || totalAmount >= 500000 ? 0 : 30000;
   totalAmount += shippingFee;
 
   // 3. Dùng Transaction: tạo đơn + trừ kho + tạo payment — atomic

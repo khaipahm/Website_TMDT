@@ -711,6 +711,27 @@ async function main() {
         { color: 'Xám Bạc', colorHex: '#94a3b8', ram: 'N/A', rom: '200W', price: 2490000, oldPrice: 2990000, stock: 12, sku: 'ANK-P200-SV' },
       ],
     },
+    {
+      name: '[TEST] Cáp sạc nhanh USB-C Test Thanh Toán (2.000đ)',
+      slug: 'san-pham-test-2000d',
+      description:
+        'Sản phẩm mẫu giá 2.000đ (miễn phí vận chuyển) dùng để kiểm thử luồng đặt hàng và thanh toán chuyển khoản VietQR / SePay Webhook hoặc Ví MoMo.',
+      isFeatured: true,
+      isHotDeal: true,
+      brandId: brands.anker.id,
+      categoryId: categories['phu-kien'].id,
+      specs: [
+        { label: 'Mục đích', value: 'Kiểm thử thanh toán VietQR / SePay Webhook (2.000đ)' },
+        { label: 'Phí vận chuyển', value: 'Miễn phí 0đ khi đặt riêng sản phẩm test' },
+        { label: 'Chiều dài', value: '1.2m Bọc dù siêu bền' },
+      ],
+      images: [
+        { url: 'https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=700', displayOrder: 1 },
+      ],
+      variants: [
+        { color: 'Đen Test', colorHex: '#111827', ram: 'N/A', rom: 'Test 2K', price: 2000, oldPrice: 2000, stock: 99, sku: 'TEST-2000-01' },
+      ],
+    },
   ];
 
   const createdProducts = [];

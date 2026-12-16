@@ -127,7 +127,8 @@ export default function CheckoutPage() {
   if (!items || items.length === 0) return null;
 
   const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const shippingFee = subtotal >= 500000 ? 0 : 30000;
+  const isTestOnly = items.length > 0 && items.every((item) => Number(item.price) <= 5000);
+  const shippingFee = isTestOnly || subtotal >= 500000 ? 0 : 30000;
   const total = subtotal + shippingFee;
 
   const handleChange = (e) => {
