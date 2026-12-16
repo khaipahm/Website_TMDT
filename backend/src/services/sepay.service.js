@@ -89,8 +89,8 @@ export const verifySepayWebhook = (req) => {
     throw new AppError('SEPAY_WEBHOOK_TOKEN chưa được cấu hình', 500);
   }
 
-  const authHeader = req.headers['authorization'] || '';
-  const token      = authHeader.replace('Bearer ', '').trim();
+  const authHeader = req.headers['authorization'] || req.headers['x-api-key'] || '';
+  const token      = String(authHeader).replace(/^(Bearer|Apikey)\s+/i, '').trim();
   return token === expectedToken;
 };
 
@@ -116,7 +116,7 @@ export const parseSepayWebhook = (body) => {
    *   "id": 12345
    * }
    */
-  const content = body.content || '';
+  const content = `${body.code || ''} ${body.content || ''}`.trim();
 
   // Tách mã đơn hàng từ nội dung chuyển khoản (MOBILESTORE{orderId})
   const match = content.match(/MOBILESTORE(\d+)/i);
