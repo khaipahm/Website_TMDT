@@ -14,3 +14,9 @@ export const updateOrderStatusApi = (id, status) =>
 export const createProductApi = (data) => api.post('/products', data);
 export const updateProductApi = (id, data) => api.put(`/products/${id}`, data);
 export const deleteProductApi = (id) => api.delete(`/products/${id}`);
+
+// ── Quản trị tài khoản ─────────────────────────────────────
+export const getAdminUsersApi = (params) => api.get('/admin/users', { params });
+export const createAdminUserApi = (data) => api.post('/admin/users', data);
+export const updateAdminUserApi = (id, data) => api.patch(`/admin/users/${id}`, data);
+export const deleteAdminUserApi = (id) => api.delete(`/admin/users/${id}`);

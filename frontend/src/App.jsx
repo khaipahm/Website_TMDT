@@ -25,6 +25,7 @@ const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/admin/DashboardPage'));
 const AdminProducts = lazy(() => import('./pages/admin/ProductsAdminPage'));
 const AdminOrders = lazy(() => import('./pages/admin/OrdersAdminPage'));
+const AdminUsers = lazy(() => import('./pages/admin/UsersAdminPage'));
 
 // Protected route wrapper
 function ProtectedRoute({ children }) {
@@ -193,6 +194,7 @@ export default function App() {
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="orders" element={<AdminOrders />} />
+          <Route path="users" element={<AdminUsers />} />
         </Route>
 
         {/* ============ 404 ============ */}

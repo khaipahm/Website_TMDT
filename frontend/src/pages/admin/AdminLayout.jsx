@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Tổng quan' },
   { to: '/admin/products',  icon: Package,         label: 'Sản phẩm'  },
   { to: '/admin/orders',    icon: ShoppingCart,    label: 'Đơn hàng'  },
+  { to: '/admin/users',     icon: Users,           label: 'Tài khoản' },
 ];
 
 export default function AdminLayout() {
