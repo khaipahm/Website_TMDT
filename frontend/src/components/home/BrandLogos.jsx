@@ -1,12 +1,13 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 const brands = [
-  { name: 'SAMSUNG', color: 'hover:text-[#1428a0]' },
-  { name: 'APPLE', color: 'hover:text-gray-900' },
-  { name: 'XIAOMI', color: 'hover:text-[#ff6900]' },
-  { name: 'OPPO', color: 'hover:text-[#008952]' },
-  { name: 'HUAWEI', color: 'hover:text-[#cf0a2c]' },
-  { name: 'SONY', color: 'hover:text-black' },
+  { name: 'SAMSUNG', slug: 'samsung', color: 'hover:text-[#1428a0]' },
+  { name: 'APPLE', slug: 'apple', color: 'hover:text-gray-900' },
+  { name: 'XIAOMI', slug: 'xiaomi', color: 'hover:text-[#ff6900]' },
+  { name: 'OPPO', slug: 'oppo', color: 'hover:text-[#008952]' },
+  { name: 'SONY', slug: 'sony', color: 'hover:text-black' },
+  { name: 'GARMIN', slug: 'garmin', color: 'hover:text-cyan-600' },
 ];
 
 export default function BrandLogos() {
@@ -20,13 +21,14 @@ export default function BrandLogos() {
         </div>
 
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-6 items-center justify-items-center">
-          {brands.map((b, idx) => (
-            <div 
-              key={idx}
+          {brands.map((b) => (
+            <Link
+              key={b.slug}
+              to={`/products?brand=${b.slug}`}
               className={`text-lg sm:text-2xl font-black tracking-widest text-gray-400 ${b.color} transition-colors cursor-pointer select-none`}
             >
               {b.name}
-            </div>
+            </Link>
           ))}
         </div>
       </div>

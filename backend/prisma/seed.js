@@ -186,10 +186,9 @@ async function main() {
         { label: 'Trọng lượng', value: '227g · Khung Titan cấp 5' },
       ],
       images: [
-        { url: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=700', displayOrder: 1 },
-        { url: 'https://images.unsplash.com/photo-1696446702183-f4c56dbf6e94?w=700', displayOrder: 2 },
-        { url: 'https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=700', displayOrder: 3 },
-        { url: 'https://images.unsplash.com/photo-1678685888221-cda773a3dcdb?w=700', displayOrder: 4 },
+        { url: 'https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=700', displayOrder: 1 },
+        { url: 'https://images.unsplash.com/photo-1678685888221-cda773a3dcdb?w=700', displayOrder: 2 },
+        { url: 'https://images.unsplash.com/photo-1616348436168-de43ad0db179?w=700', displayOrder: 3 },
       ],
       variants: [
         { color: 'Titan Sa Mạc', colorHex: '#c7a98c', ram: '8GB', rom: '256GB', price: 33990000, oldPrice: 36990000, stock: 22, sku: 'IP16PM-DS-256' },
@@ -219,9 +218,9 @@ async function main() {
         { label: 'Trọng lượng', value: '221g · Khung Titan & Ceramic Shield' },
       ],
       images: [
-        { url: 'https://images.unsplash.com/photo-1695048133021-9533c66fce3b?w=700', displayOrder: 1 },
+        { url: 'https://images.unsplash.com/photo-1678685888221-cda773a3dcdb?w=700', displayOrder: 1 },
         { url: 'https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=700', displayOrder: 2 },
-        { url: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=700', displayOrder: 3 },
+        { url: 'https://images.unsplash.com/photo-1616348436168-de43ad0db179?w=700', displayOrder: 3 },
       ],
       variants: [
         { color: 'Titan Tự Nhiên', colorHex: '#b5a898', ram: '8GB', rom: '256GB', price: 29490000, oldPrice: 34990000, stock: 25, sku: 'IP15PM-NT-256' },
