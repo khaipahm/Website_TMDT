@@ -1,0 +1,525 @@
+================================================================================
+TỔNG HỢP TOÀN BỘ MÃ MERMAID (ACTIVITY DIAGRAMS & SEQUENCE DIAGRAMS)
+DỰ ÁN: WEBSITE THƯƠNG MẠI ĐIỆN TỬ BÁN ĐIỆN THOẠI DI ĐỘNG (MOBILESTORE)
+CÔNG CỤ TEST VÀ XUẤT ẢNH: https://mermaid.live
+================================================================================
+
+================================================================================
+PHẦN 1: CÁC SƠ ĐỒ ACTIVITY (BIỂU ĐỒ HOẠT ĐỘNG CHIA DỌC 2 LÀN)
+================================================================================
+
+--------------------------------------------------------------------------------
+1.1. Activity Diagram: Đăng ký tài khoản (Use Case 01)
+--------------------------------------------------------------------------------
+```mermaid
+flowchart TD
+    subgraph LaneActor ["Khách hàng (Tác nhân)"]
+        Start1((●)) --> A1["Chọn chức năng 'Đăng ký'"]
+        A2["Nhập Họ tên, Email, SĐT, Mật khẩu"]
+        A3["Bấm nút 'Đăng ký'"]
+        A4["Nhận thông báo lỗi & Nhập lại"]
+    end
+
+    subgraph LaneSys ["Hệ thống"]
+        S1["Hiển thị form đăng ký"]
+        S2["Kiểm tra định dạng & Trùng lặp Email"]
+        S3{"Thông tin hợp lệ?"}
+        S4["Báo lỗi cụ thể (Email trùng / Mật khẩu ngắn)"]
+        S5["Băm mật khẩu Bcrypt (10 rounds)"]
+        S6["Lưu bản ghi User vào CSDL"]
+        S7["Thông báo thành công & Chuyển sang Đăng nhập"]
+        End1(((◉)))
+    end
+
+    A1 -->|yêu cầu form| S1
+    S1 -->|hiển thị| A2
+    A2 --> A3
+    A3 -->|gửi dữ liệu| S2
+    S2 --> S3
+    S3 -- "Không" --> S4
+    S4 -->|phản hồi lỗi| A4
+    A4 --> A2
+    S3 -- "Có" --> S5
+    S5 --> S6
+    S6 --> S7
+    S7 --> End1
+
+    style Start1 fill:#000,stroke:#000
+    style End1 fill:#000,stroke:#000
+    classDef yellowBox fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000,rx:12,ry:12;
+    classDef yellowDiamond fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000;
+    class A1,A2,A3,A4,S1,S2,S4,S5,S6,S7 yellowBox;
+    class S3 yellowDiamond;
+```
+
+
+--------------------------------------------------------------------------------
+1.2. Activity Diagram: Đăng nhập hệ thống (Use Case 02)
+--------------------------------------------------------------------------------
+```mermaid
+flowchart TD
+    subgraph LaneActor ["Quản trị viên / Khách hàng"]
+        Start2((●)) --> B1["Chọn chức năng 'Đăng nhập'"]
+        B2["Nhập Email và Mật khẩu"]
+        B3["Bấm nút 'Đăng nhập'"]
+        B4["Nhận thông báo lỗi & Nhập lại"]
+        B5["Chuyển hướng vào Admin Dashboard"]
+        B6["Chuyển hướng về Trang chủ mua sắm"]
+    end
+
+    subgraph LaneSys ["Hệ thống"]
+        M1["Hiển thị form đăng nhập"]
+        M2["Kiểm tra Rate Limit IP"]
+        M3["Tìm kiếm Email & So khớp mật khẩu Bcrypt"]
+        M4{"Xác thực đúng?"}
+        M5["Báo lỗi: Sai email hoặc mật khẩu"]
+        M6["Sinh cặp thẻ: Access Token 15m & Refresh Token 7d"]
+        M7{"Kiểm tra vai trò (Role)"}
+        End2(((◉)))
+    end
+
+    B1 -->|yêu cầu form| M1
+    M1 -->|hiển thị| B2
+    B2 --> B3
+    B3 -->|gửi credentials| M2
+    M2 --> M3
+    M3 --> M4
+    M4 -- "Sai" --> M5
+    M5 -->|báo lỗi| B4
+    B4 --> B2
+    M4 -- "Đúng" --> M6
+    M6 --> M7
+    M7 -- "ADMIN" --> B5
+    M7 -- "CUSTOMER" --> B6
+    B5 --> End2
+    B6 --> End2
+
+    style Start2 fill:#000,stroke:#000
+    style End2 fill:#000,stroke:#000
+    classDef yellowBox fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000,rx:12,ry:12;
+    classDef yellowDiamond fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000;
+    class B1,B2,B3,B4,B5,B6,M1,M2,M3,M5,M6 yellowBox;
+    class M4,M7 yellowDiamond;
+```
+
+
+--------------------------------------------------------------------------------
+1.3. Activity Diagram: Xem chi tiết & Chọn biến thể SKU (Use Case 07)
+--------------------------------------------------------------------------------
+```mermaid
+flowchart TD
+    subgraph LaneActor ["Khách hàng (Tác nhân)"]
+        Start3((●)) --> C1["Chọn điện thoại từ danh sách"]
+        C2["Xem album ảnh, thông số kỹ thuật"]
+        C3["Chọn dung lượng ROM (128GB / 256GB / 512GB)"]
+        C4["Chọn Màu sắc (Titan Tự Nhiên / Titan Đen)"]
+        C5{"Kiểm tra trạng thái nút"}
+        C6["Bấm 'Thêm vào giỏ' hoặc 'Mua ngay'"]
+        C7["Nút 'Tạm hết hàng' bị vô hiệu hóa"]
+    end
+
+    subgraph LaneSys ["Hệ thống"]
+        N1["Tải chi tiết sản phẩm, album ảnh & variants"]
+        N2["Tìm kiếm biến thể khớp cặp [Màu + ROM]"]
+        N3{"Kiểm tra tồn kho (stock)"}
+        N4["Cập nhật giá bán & số lượng tồn kho lên UI"]
+        N5["Ghi nhận vào cart_items & Cập nhật Badge giỏ"]
+        End3(((◉)))
+    end
+
+    C1 -->|gửi slug| N1
+    N1 -->|hiển thị trang chi tiết| C2
+    C2 --> C3
+    C3 --> C4
+    C4 -->|truy vấn SKU| N2
+    N2 --> N3
+    N3 -- "stock > 0" --> N4
+    N3 -- "stock = 0" -->|thông báo hết hàng| C7
+    N4 --> C5
+    C5 --> C6
+    C6 -->|gửi variantId, quantity| N5
+    N5 --> End3
+    C7 --> End3
+
+    style Start3 fill:#000,stroke:#000
+    style End3 fill:#000,stroke:#000
+    classDef yellowBox fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000,rx:12,ry:12;
+    classDef yellowDiamond fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000;
+    class C1,C2,C3,C4,C6,C7,N1,N2,N4,N5 yellowBox;
+    class N3,C5 yellowDiamond;
+```
+
+
+--------------------------------------------------------------------------------
+1.4. Activity Diagram: Quản lý giỏ hàng (Use Case 08)
+--------------------------------------------------------------------------------
+```mermaid
+flowchart TD
+    subgraph LaneActor ["Quản trị viên / Khách hàng"]
+        Start4((●)) --> D1["Bấm 'Thêm vào giỏ' tại trang chi tiết"]
+        D2["Mở Cart Drawer xem giỏ hàng"]
+        D3["Tùy chỉnh số lượng (+ / -)"]
+        D4["Bấm icon thùng rác để xóa"]
+        D5["Bấm 'Tiến hành đặt hàng'"]
+        D6["Chuyển sang trang Checkout"]
+    end
+
+    subgraph LaneSys ["Hệ thống"]
+        K1["Kiểm tra tồn kho variantId trong CSDL"]
+        K2{"stock >= quantity?"}
+        K3["Báo lỗi: Kho không đủ số lượng"]
+        K4["Lưu vào cart_items & Cập nhật Badge giỏ"]
+        K5["Cập nhật quantity & Tính lại tổng tiền"]
+        K6["Xóa bản ghi cart_item & Cập nhật tổng tiền"]
+        K7["Lưu trạng thái giỏ chờ thanh toán"]
+        End4(((◉)))
+    end
+
+    D1 -->|gửi variantId, quantity| K1
+    K1 --> K2
+    K2 -- "Không đủ" --> K3
+    K3 -->|báo lỗi| D1
+    K2 -- "Đủ hàng" --> K4
+    K4 -->|đồng bộ UI| D2
+    D2 --> D3
+    D3 -->|gửi số lượng mới| K5
+    K5 -->|cập nhật giá| D2
+    D2 --> D4
+    D4 -->|yêu cầu xóa| K6
+    K6 -->|cập nhật| D2
+    D2 --> D5
+    D5 -->|xác nhận giỏ| K7
+    K7 --> D6
+    D6 --> End4
+
+    style Start4 fill:#000,stroke:#000
+    style End4 fill:#000,stroke:#000
+    classDef yellowBox fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000,rx:12,ry:12;
+    classDef yellowDiamond fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000;
+    class D1,D2,D3,D4,D5,D6,K1,K3,K4,K5,K6,K7 yellowBox;
+    class K2 yellowDiamond;
+```
+
+
+--------------------------------------------------------------------------------
+1.5. Activity Diagram: Đặt hàng & Thanh toán trực tuyến (Use Case 09)
+--------------------------------------------------------------------------------
+```mermaid
+flowchart TD
+    subgraph LaneActor ["Khách hàng (Tác nhân)"]
+        Start5((●)) --> E1["Vào trang Checkout từ giỏ hàng"]
+        E2["Chọn địa chỉ nhận hàng"]
+        E3["Chọn phương thức thanh toán"]
+        E4["Bấm nút 'Đặt hàng'"]
+        E5{"Hình thức đã chọn?"}
+        E6["Quét mã VietQR (SePay) / Nhập OTP (VNPay)"]
+        E7["Đặt hàng COD thành công"]
+        E8["Xem kết quả giao dịch tại PaymentResultPage"]
+    end
+
+    subgraph LaneSys ["Hệ thống & Cổng thanh toán"]
+        T1["Tải tóm tắt đơn hàng & Sổ địa chỉ"]
+        T2["Bắt đầu DB Transaction: Trừ tồn kho & Tạo đơn PENDING"]
+        T3{"Transaction thành công?"}
+        T4["Báo lỗi hết hàng & Rollback"]
+        T5["Sinh mã VietQR / URL cổng VNPay"]
+        T6["Cổng thanh toán gửi Webhook / IPN về server"]
+        T7["Xác thực chữ ký -> Cập nhật Payment SUCCESS & Order PAID"]
+        End5(((◉)))
+    end
+
+    E1 -->|truy cập| T1
+    T1 -->|hiển thị| E2
+    E2 --> E3
+    E3 --> E4
+    E4 -->|gửi yêu cầu đặt hàng| T2
+    T2 --> T3
+    T3 -- "Thất bại" --> T4
+    T4 -->|báo lỗi| E1
+    T3 -- "Thành công" --> E5
+    E5 -- "COD" --> E7
+    E5 -- "VNPay / SePay" --> T5
+    T5 -->|trả về URL/QR| E6
+    E6 -.->|hoàn tất chuyển tiền| T6
+    T6 --> T7
+    T7 --> E8
+    E7 --> End5
+    E8 --> End5
+
+    style Start5 fill:#000,stroke:#000
+    style End5 fill:#000,stroke:#000
+    classDef yellowBox fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000,rx:12,ry:12;
+    classDef yellowDiamond fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000;
+    class E1,E2,E3,E4,E6,E7,E8,T1,T2,T4,T5,T6,T7 yellowBox;
+    class T3,E5 yellowDiamond;
+```
+
+
+--------------------------------------------------------------------------------
+1.6. Activity Diagram: Quản trị đơn hàng (Use Case 12 - Admin)
+--------------------------------------------------------------------------------
+```mermaid
+flowchart TD
+    subgraph LaneActor ["Quản trị viên (Admin)"]
+        Start6((●)) --> F1["Đăng nhập tài khoản Admin"]
+        F2["Vào mục 'Quản lý đơn hàng'"]
+        F3["Lọc đơn theo trạng thái (Chờ duyệt / Đã thanh toán / Đang giao)"]
+        F4["Chọn đơn hàng cần cập nhật"]
+        F5["Chọn trạng thái mới từ dropdown"]
+        F6["Bấm xác nhận lưu thay đổi"]
+        F7["Xem trạng thái mới cập nhật trên bảng"]
+    end
+
+    subgraph LaneSys ["Hệ thống"]
+        Q1["Xác thực quyền Admin (RBAC)"]
+        Q2["Hiển thị danh sách toàn bộ đơn hàng"]
+        Q3["Hiển thị chi tiết đơn hàng"]
+        Q4{"Kiểm tra điều kiện chuyển trạng thái"}
+        Q5["Báo lỗi: Đơn đã giao hoặc đã hủy không thể sửa"]
+        Q6["Cập nhật trường status trong bảng orders"]
+        Q7["Phản hồi thành công và gửi thông báo cho khách"]
+        End6(((◉)))
+    end
+
+    F1 -->|gửi thông tin| Q1
+    Q1 -->|cấp quyền| F2
+    F2 -->|truy vấn| Q2
+    Q2 --> F3
+    F3 --> F4
+    F4 -->|chọn đơn| Q3
+    Q3 --> F5
+    F5 --> F6
+    F6 -->|gửi status mới| Q4
+    Q4 -- "Không hợp lệ" --> Q5
+    Q5 --> F4
+    Q4 -- "Hợp lệ" --> Q6
+    Q6 --> Q7
+    Q7 --> F7
+    F7 --> End6
+
+    style Start6 fill:#000,stroke:#000
+    style End6 fill:#000,stroke:#000
+    classDef yellowBox fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000,rx:12,ry:12;
+    classDef yellowDiamond fill:#FFF2CC,stroke:#DC2626,stroke-width:1.5px,color:#000;
+    class F1,F2,F3,F4,F5,F6,F7,Q1,Q2,Q3,Q5,Q6,Q7 yellowBox;
+    class Q4 yellowDiamond;
+```
+
+
+
+================================================================================
+PHẦN 2: CÁC SƠ ĐỒ SEQUENCE (BIỂU ĐỒ TUẦN TỰ 4 TẦNG)
+================================================================================
+
+--------------------------------------------------------------------------------
+2.1. Sequence Diagram: Đăng nhập hệ thống (UC 02)
+--------------------------------------------------------------------------------
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Người dùng
+    participant UI as Giao diện (Frontend)
+    participant Ctrl as Auth_Controller
+    participant Svc as Auth_Service
+    participant DB as PostgreSQL (users, tokens)
+
+    User->>UI: Nhập Email, Mật khẩu -> Bấm "Đăng nhập"
+    UI->>Ctrl: POST /api/auth/login { email, password }
+    Ctrl->>Ctrl: authLimiter kiểm tra Rate Limit IP
+    Ctrl->>Svc: login(email, password)
+    Svc->>DB: prisma.user.findUnique({ where: { email } })
+    DB-->>Svc: Trả về bản ghi User kèm password_hash
+    Svc->>Svc: bcrypt.compare(password, password_hash)
+    alt Sai mật khẩu hoặc Email không tồn tại
+        Svc-->>Ctrl: Ném lỗi AppError(401, "Sai thông tin")
+        Ctrl-->>UI: Response 401 Unauthorized
+        UI-->>User: Hiển thị thông báo "Email hoặc mật khẩu không đúng"
+    else Xác thực thành công
+        Svc->>Svc: Tạo accessToken (15m) & refreshToken (7d)
+        Svc->>DB: prisma.refreshToken.create(...)
+        DB-->>Svc: Lưu token thành công
+        Svc-->>Ctrl: Trả về { user, accessToken, refreshToken }
+        Ctrl-->>UI: Response 200 OK + JSON Token
+        UI->>UI: Lưu accessToken vào Zustand State
+        UI-->>User: Đăng nhập thành công, chuyển hướng trang chủ/admin
+    end
+```
+
+
+--------------------------------------------------------------------------------
+2.2. Sequence Diagram: Tìm kiếm & Lọc sản phẩm đa chiều (UC 06)
+--------------------------------------------------------------------------------
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Khách hàng
+    participant UI as Giao diện (ProductList)
+    participant Ctrl as Product_Controller
+    participant Svc as Product_Service
+    participant DB as PostgreSQL (products, variants)
+
+    User->>UI: Chọn bộ lọc (Hãng: Apple, RAM: 8GB, Giá: 20-30tr, page: 1)
+    UI->>Ctrl: GET /api/products?brand=apple&ram=8GB&minPrice=20000000&maxPrice=30000000&page=1
+    Ctrl->>Svc: getProducts(queryFilters)
+    Svc->>DB: prisma.product.findMany({ where: { ... }, include: { variants, images, brand } })
+    DB-->>Svc: Danh sách sản phẩm thỏa mãn điều kiện & tổng số lượng
+    Svc->>Svc: Format giá min/max theo các biến thể cấu hình
+    Svc-->>Ctrl: Trả về { products, total, page, totalPages }
+    Ctrl-->>UI: Response 200 OK (JSON)
+    UI-->>User: Render lưới sản phẩm kèm mức giá và nhãn hãng
+```
+
+
+--------------------------------------------------------------------------------
+2.3. Sequence Diagram: Xem chi tiết & Chọn biến thể SKU (UC 07)
+--------------------------------------------------------------------------------
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Khách hàng
+    participant UI as Giao diện (ProductDetail)
+    participant Ctrl as Product_Controller
+    participant DB as PostgreSQL (variants, images)
+
+    User->>UI: Click vào sản phẩm (slug: "iphone-15-pro-max")
+    UI->>Ctrl: GET /api/products/iphone-15-pro-max
+    Ctrl->>DB: prisma.product.findUnique({ where: { slug }, include: { variants, images } })
+    DB-->>Ctrl: Trả về chi tiết sản phẩm + 6 variants + album ảnh
+    Ctrl-->>UI: Response 200 OK
+    UI-->>User: Hiển thị trang chi tiết, mặc định chọn biến thể giá thấp nhất
+    User->>UI: Click chọn ROM "256GB" & Màu "Titan Tự Nhiên"
+    UI->>UI: Quét mảng variants tìm SKU khớp [color, rom]
+    UI->>UI: Cập nhật giá bán, số lượng tồn kho (stock)
+    alt Tồn kho stock > 0
+        UI-->>User: Hiển thị giá niêm yết & kích hoạt nút "Thêm vào giỏ"
+    else Tồn kho stock == 0
+        UI-->>User: Khóa nút mua và hiển thị "Tạm hết hàng"
+    end
+```
+
+
+--------------------------------------------------------------------------------
+2.4. Sequence Diagram: Thêm sản phẩm vào giỏ hàng (UC 08)
+--------------------------------------------------------------------------------
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Khách hàng
+    participant UI as Giao diện (Frontend)
+    participant Ctrl as Cart_Controller
+    participant Svc as Cart_Service
+    participant DB as PostgreSQL (carts, cart_items, variants)
+
+    User->>UI: Bấm nút "Thêm vào giỏ hàng" (variantId: 15, quantity: 1)
+    UI->>Ctrl: POST /api/cart/items { variantId: 15, quantity: 1 } (Header: Bearer Token)
+    Ctrl->>Ctrl: authenticate middleware trích xuất userId
+    Ctrl->>Svc: addCartItem(userId, variantId, quantity)
+    Svc->>DB: prisma.productVariant.findUnique({ where: { id: 15 } })
+    DB-->>Svc: Trả về stock hiện tại
+    alt Tồn kho không đủ (stock < quantity)
+        Svc-->>Ctrl: Ném lỗi AppError(400, "Không đủ số lượng tồn kho")
+        Ctrl-->>UI: Response 400 Bad Request
+        UI-->>User: Cảnh báo "Kho chỉ còn [x] sản phẩm"
+    else Tồn kho hợp lệ
+        Svc->>DB: prisma.cart.upsert(...) (Tìm hoặc tạo mới giỏ)
+        Svc->>DB: prisma.cartItem.upsert(...) (Thêm mới hoặc cộng dồn số lượng)
+        DB-->>Svc: Ghi nhận thành công
+        Svc->>DB: Lấy toàn bộ giỏ hàng chi tiết kèm giá và tên máy
+        DB-->>Svc: Trả về Full Cart Data
+        Svc-->>Ctrl: Return updated cart
+        Ctrl-->>UI: Response 200 OK + Cart Items
+        UI->>UI: Cập nhật Badge giỏ hàng trên Navbar & mở Cart Drawer
+        UI-->>User: Hiển thị "Đã thêm sản phẩm vào giỏ hàng"
+    end
+```
+
+
+--------------------------------------------------------------------------------
+2.5. Sequence Diagram: Đặt hàng & Thanh toán đa cổng VNPay / SePay (UC 09)
+--------------------------------------------------------------------------------
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Khách hàng
+    participant UI as Giao diện (Checkout)
+    participant Ctrl as Order_Controller
+    participant Svc as Order_Service
+    participant DB as PostgreSQL (orders, items, variants)
+    participant Gateway as Payment Gateway (VNPay / SePay)
+
+    User->>UI: Chọn địa chỉ, chọn cổng VNPay -> Bấm "Đặt hàng"
+    UI->>Ctrl: POST /api/orders { addressId: 3, paymentMethod: "VNPAY" }
+    Ctrl->>Svc: createOrder(userId, data)
+    Svc->>DB: prisma.$transaction([Trừ kho stock, Tạo Order PENDING, Lưu OrderItems giá snapshot, Xóa Cart])
+    DB-->>Svc: Transaction thành công (orderId: 1024)
+    Svc->>Gateway: createPaymentUrl(order, "vnpay")
+    Gateway->>Gateway: Ký mã checksum bảo mật HMAC-SHA512
+    Gateway-->>Svc: Trả về URL cổng VNPay
+    Svc-->>Ctrl: Return { order, paymentUrl }
+    Ctrl-->>UI: Response 201 Created { paymentUrl }
+    UI-->>User: Chuyển hướng người dùng sang cổng thanh toán VNPay
+    User->>Gateway: Nhập OTP / Quét mã thanh toán tiền
+    Gateway-->>Ctrl: Gửi Webhook / IPN bất đồng bộ (orderId: 1024, code: 00)
+    Ctrl->>Svc: verifyAndProcessWebhook(data)
+    Svc->>DB: Cập nhật Payment status = SUCCESS & Order status = PAID
+    DB-->>Svc: Cập nhật hoàn tất
+    Ctrl-->>Gateway: Response { RspCode: "00", Message: "Confirm Success" }
+    UI-->>User: Điều hướng về PaymentResultPage thông báo đơn đã thanh toán thành công
+```
+
+
+--------------------------------------------------------------------------------
+2.6. Sequence Diagram: Quản trị đơn hàng Admin (UC 12)
+--------------------------------------------------------------------------------
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Quản trị viên
+    participant UI as Giao diện (OrdersAdminPage)
+    participant Ctrl as Order_Controller
+    participant Svc as Order_Service
+    participant DB as PostgreSQL (orders)
+
+    Admin->>UI: Vào trang /admin/orders -> Chọn lọc đơn "PAID"
+    UI->>Ctrl: GET /api/orders?status=PAID (Header: Bearer Token)
+    Ctrl->>Ctrl: authorize("ADMIN") xác thực quyền quản trị
+    Ctrl->>Svc: getAllOrders({ status: "PAID" })
+    Svc->>DB: prisma.order.findMany({ include: { user, items, address, payment } })
+    DB-->>Svc: Danh sách các đơn đã thanh toán
+    Svc-->>Ctrl: Trả về danh sách đơn hàng
+    Ctrl-->>UI: Response 200 OK
+    UI-->>Admin: Hiển thị bảng đơn hàng
+    Admin->>UI: Chọn đơn #1024 -> Đổi trạng thái sang "SHIPPING"
+    UI->>Ctrl: PATCH /api/orders/1024/status { status: "SHIPPING" }
+    Ctrl->>Svc: updateOrderStatus(1024, "SHIPPING")
+    Svc->>DB: prisma.order.update({ where: { id: 1024 }, data: { status: "SHIPPING" } })
+    DB-->>Svc: Cập nhật thành công
+    Svc-->>Ctrl: Return updated order
+    Ctrl-->>UI: Response 200 OK
+    UI-->>Admin: Cập nhật nhãn trạng thái "Đang giao hàng" trên giao diện
+```
+
+
+--------------------------------------------------------------------------------
+2.7. Sequence Diagram: Thống kê & Báo cáo doanh thu Dashboard (UC 10)
+--------------------------------------------------------------------------------
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Quản trị viên
+    participant UI as Giao diện (DashboardPage)
+    participant Ctrl as Admin_Controller
+    participant Svc as Admin_Service
+    participant DB as PostgreSQL (orders, order_items, users)
+
+    Admin->>UI: Truy cập /admin/dashboard
+    UI->>Ctrl: GET /api/admin/dashboard & GET /api/admin/revenue?year=2026
+    Ctrl->>Ctrl: authorize("ADMIN") xác nhận quyền
+    Ctrl->>Svc: getDashboardSummary() & getRevenueStats(2026)
+    Svc->>DB: Promise.all([Đếm User, Đếm Sản phẩm, Tính Tổng Doanh thu đơn PAID/DELIVERED])
+    Svc->>DB: SELECT EXTRACT(MONTH FROM created_at) AS month, SUM(total_amount) GROUP BY month
+    DB-->>Svc: Kết quả tính toán tổng hợp từ CSDL
+    Svc-->>Ctrl: Trả về dữ liệu KPI và mảng doanh thu 12 tháng
+    Ctrl-->>UI: Response 200 OK (JSON)
+    UI-->>Admin: Render 4 thẻ KPI số liệu và Biểu đồ cột Recharts 12 tháng
+```
